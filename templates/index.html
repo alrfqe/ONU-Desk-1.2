@@ -120,245 +120,267 @@
                         <div class="empty-desc">Enter a serial number, CID, or customer name to view device details.
                         </div>
                     </div>
-                </div>
 
-                <!-- Dashboard -->
-                <div id="dashboardContent" class="hidden">
-                    <!-- Warning -->
-                    <div id="staleDataWarning" class="warning-banner hidden">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path
-                                d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z">
-                            </path>
-                            <line x1="12" y1="9" x2="12" y2="13"></line>
-                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                        </svg>
-                        <div class="warning-banner-text">
-                            <strong>Device offline</strong> — Not connected to ACS. Showing last known data.
+                    <!-- Offline State (ACS not connected) -->
+                    <div id="offlineState" class="offline-state hidden">
+                        <div class="offline-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                            </svg>
                         </div>
+                        <h3 class="offline-title">Modem Not Connected to ACS</h3>
+                        <p class="offline-desc">Device tidak terkoneksi dengan ACS. Data mungkin tidak up-to-date.</p>
+                        <button class="btn btn-primary" onclick="showLastData()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                style="width:16px;height:16px;margin-right:6px;">
+                                <polyline points="1 4 1 10 7 10"></polyline>
+                                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                            </svg>
+                            Show Last Data
+                        </button>
                     </div>
 
-                    <div class="dashboard-layout">
-                        <!-- Main Content -->
-                        <div class="dashboard-main">
-                            <!-- Device -->
-                            <div class="content-section">
-                                <div class="device-header">
-                                    <div class="device-info">
-                                        <div class="device-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <rect x="2" y="6" width="20" height="12" rx="2"></rect>
-                                                <line x1="6" y1="2" x2="6" y2="6"></line>
-                                                <line x1="18" y1="2" x2="18" y2="6"></line>
-                                            </svg>
-                                        </div>
-                                        <div>
-                                            <div class="device-name" id="deviceModel">—</div>
-                                            <div class="device-serial" id="deviceId">—</div>
-                                        </div>
-                                    </div>
-                                    <div class="device-status online" id="deviceBadge">
-                                        <span class="status-dot"></span>
-                                        <span>Online</span>
-                                    </div>
-                                </div>
-                                <div class="section-body">
-                                    <div class="kv-grid">
-                                        <div class="kv-item">
-                                            <span class="kv-label">Internet</span>
-                                            <span class="kv-value success" id="pppoeStatus">—</span>
-                                        </div>
-                                        <div class="kv-item">
-                                            <span class="kv-label">Uptime</span>
-                                            <span class="kv-value" id="deviceUptime">—</span>
-                                        </div>
-                                        <div class="kv-item">
-                                            <span class="kv-label">Last Seen</span>
-                                            <span class="kv-value" id="lastSeen">—</span>
-                                        </div>
-                                        <div class="kv-item">
-                                            <span class="kv-label">Optical RX</span>
-                                            <span class="kv-value mono" id="optRx">—</span>
-                                        </div>
-                                        <div class="kv-item">
-                                            <span class="kv-label">Temp</span>
-                                            <span class="kv-value" id="optTemp">—</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Network -->
-                            <div class="content-section">
-                                <div class="section-header">
-                                    <span class="section-title">Network</span>
-                                </div>
-                                <div class="section-body">
-                                    <div class="kv-grid">
-                                        <div class="kv-item">
-                                            <span class="kv-label">PPPoE IP</span>
-                                            <span class="kv-value mono" id="wanIp">—</span>
-                                        </div>
-                                        <div class="kv-item">
-                                            <span class="kv-label">Management IP</span>
-                                            <span class="kv-value mono">
-                                                <span id="managementIp">—</span>
-                                                <button class="btn-icon" id="openManagementBtn"
-                                                    onclick="openManagement()" title="Open">
-                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
-                                                        stroke="currentColor" stroke-width="2">
-                                                        <path
-                                                            d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6">
-                                                        </path>
-                                                        <polyline points="15 3 21 3 21 9"></polyline>
-                                                        <line x1="10" y1="14" x2="21" y2="3"></line>
-                                                    </svg>
-                                                </button>
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- WiFi -->
-                            <div class="content-section">
-                                <div class="section-header">
-                                    <span class="section-title">WiFi</span>
-                                    <span class="badge neutral" id="totalSSIDsBadge">— SSIDs</span>
-                                </div>
-                                <div class="section-body">
-                                    <!-- Summary Cards for Quick Actions -->
-                                    <div class="wifi-grid">
-                                        <div class="wifi-card">
-                                            <div class="wifi-card-header">
-                                                <span class="wifi-band">2.4 GHz</span>
-                                                <span class="wifi-status" id="wifi24Status">Active</span>
-                                            </div>
-                                            <div class="wifi-details">
-                                                <div class="wifi-row">
-                                                    <span class="wifi-row-label">SSID</span>
-                                                    <span class="wifi-row-value" id="ssid24">—</span>
-                                                </div>
-                                                <div class="wifi-row">
-                                                    <span class="wifi-row-label">Channel</span>
-                                                    <span class="wifi-row-value" id="channel24">—</span>
-                                                </div>
-                                                <div class="wifi-row">
-                                                    <span class="wifi-row-label">Clients</span>
-                                                    <span class="wifi-row-value" id="clients24">0</span>
-                                                </div>
-                                            </div>
-                                            <div class="wifi-actions">
-                                                <button class="btn btn-secondary"
-                                                    onclick="showOptimizeModal('24ghz')">Optimize</button>
-                                                <button class="btn btn-ghost"
-                                                    onclick="showSSIDModal('24ghz')">SSID</button>
-                                                <button class="btn btn-ghost"
-                                                    onclick="showPasswordModal('24ghz')">Password</button>
-                                            </div>
-                                        </div>
-
-                                        <div class="wifi-card">
-                                            <div class="wifi-card-header">
-                                                <span class="wifi-band">5 GHz</span>
-                                                <span class="wifi-status" id="wifi5Status">Active</span>
-                                            </div>
-                                            <div class="wifi-details">
-                                                <div class="wifi-row">
-                                                    <span class="wifi-row-label">SSID</span>
-                                                    <span class="wifi-row-value" id="ssid5">—</span>
-                                                </div>
-                                                <div class="wifi-row">
-                                                    <span class="wifi-row-label">Channel</span>
-                                                    <span class="wifi-row-value" id="channel5">—</span>
-                                                </div>
-                                                <div class="wifi-row">
-                                                    <span class="wifi-row-label">Clients</span>
-                                                    <span class="wifi-row-value" id="clients5">0</span>
-                                                </div>
-                                            </div>
-                                            <div class="wifi-actions">
-                                                <button class="btn btn-secondary"
-                                                    onclick="showOptimizeModal('5ghz')">Optimize</button>
-                                                <button class="btn btn-ghost"
-                                                    onclick="showSSIDModal('5ghz')">SSID</button>
-                                                <button class="btn btn-ghost"
-                                                    onclick="showPasswordModal('5ghz')">Password</button>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- All SSIDs List -->
-                                    <div class="ssid-list-section">
-                                        <div class="ssid-list-header">
-                                            <span class="section-subtitle">All SSIDs</span>
-                                            <button class="btn btn-ghost btn-sm" onclick="loadAllSSIDs()">↻
-                                                Refresh</button>
-                                        </div>
-                                        <div class="ssid-list" id="ssidList">
-                                            <div class="ssid-empty">Search a device to see SSIDs</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- OLT -->
-                            <div class="content-section">
-                                <div class="section-header">
-                                    <span class="section-title">OLT</span>
-                                    <span class="badge neutral" id="oltPhaseState">—</span>
-                                </div>
-                                <div class="section-body">
-                                    <div class="kv-grid">
-                                        <div class="kv-item">
-                                            <span class="kv-label">Customer</span>
-                                            <span class="kv-value" id="oltCustomerName">—</span>
-                                        </div>
-                                        <div class="kv-item">
-                                            <span class="kv-label">ODP</span>
-                                            <span class="kv-value" id="oltODP">—</span>
-                                        </div>
-                                        <div class="kv-item">
-                                            <span class="kv-label">Source</span>
-                                            <span class="kv-value mono" id="oltSource">—</span>
-                                        </div>
-                                        <div class="kv-item">
-                                            <span class="kv-label">Status</span>
-                                            <span class="kv-value" id="oltLastStatus">—</span>
-                                        </div>
-                                    </div>
-                                </div>
+                    <!-- Dashboard -->
+                    <div id="dashboardContent" class="hidden">
+                        <!-- Warning -->
+                        <div id="staleDataWarning" class="warning-banner hidden">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path
+                                    d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z">
+                                </path>
+                                <line x1="12" y1="9" x2="12" y2="13"></line>
+                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                            </svg>
+                            <div class="warning-banner-text">
+                                <strong>Device offline</strong> — Not connected to ACS. Showing last known data.
                             </div>
                         </div>
 
-                        <!-- Sidebar: Activity -->
-                        <aside class="dashboard-sidebar">
-                            <div class="content-section" id="activitySection">
-                                <div class="section-header">
-                                    <span class="section-title">Activity</span>
-                                    <span class="search-count" id="searchCountLabel">0 searches</span>
-                                </div>
-                                <div class="section-body">
-                                    <!-- Summon Progress Bar -->
-                                    <div class="summon-progress hidden" id="summonProgress">
-                                        <div class="summon-progress-bar"></div>
-                                        <span class="summon-progress-text">Summoning modem...</span>
+                        <div class="dashboard-layout">
+                            <!-- Main Content -->
+                            <div class="dashboard-main">
+                                <!-- Device -->
+                                <div class="content-section">
+                                    <div class="device-header">
+                                        <div class="device-info">
+                                            <div class="device-icon">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                    stroke-width="2">
+                                                    <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                                                    <line x1="6" y1="2" x2="6" y2="6"></line>
+                                                    <line x1="18" y1="2" x2="18" y2="6"></line>
+                                                </svg>
+                                            </div>
+                                            <div>
+                                                <div class="device-name" id="deviceModel">—</div>
+                                                <div class="device-serial" id="deviceId">—</div>
+                                            </div>
+                                        </div>
+                                        <div class="device-status online" id="deviceBadge">
+                                            <span class="status-dot"></span>
+                                            <span>Online</span>
+                                        </div>
                                     </div>
-                                    <div class="activity-log" id="activityLogs">
-                                        <div class="log-item">
-                                            <span class="log-time">—</span>
-                                            <span class="log-message">Ready</span>
+                                    <div class="section-body">
+                                        <div class="kv-grid">
+                                            <div class="kv-item">
+                                                <span class="kv-label">Internet</span>
+                                                <span class="kv-value success" id="pppoeStatus">—</span>
+                                            </div>
+                                            <div class="kv-item">
+                                                <span class="kv-label">Uptime</span>
+                                                <span class="kv-value" id="deviceUptime">—</span>
+                                            </div>
+                                            <div class="kv-item">
+                                                <span class="kv-label">Last Seen</span>
+                                                <span class="kv-value" id="lastSeen">—</span>
+                                            </div>
+                                            <div class="kv-item">
+                                                <span class="kv-label">Optical RX</span>
+                                                <span class="kv-value mono" id="optRx">—</span>
+                                            </div>
+                                            <div class="kv-item">
+                                                <span class="kv-label">Temp</span>
+                                                <span class="kv-value" id="optTemp">—</span>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="section-footer">
-                                    <button class="btn btn-ghost btn-sm" onclick="clearLogs()">Clear Log</button>
+
+                                <!-- Network -->
+                                <div class="content-section">
+                                    <div class="section-header">
+                                        <span class="section-title">Network</span>
+                                    </div>
+                                    <div class="section-body">
+                                        <div class="kv-grid">
+                                            <div class="kv-item">
+                                                <span class="kv-label">PPPoE IP</span>
+                                                <span class="kv-value mono" id="wanIp">—</span>
+                                            </div>
+                                            <div class="kv-item">
+                                                <span class="kv-label">Management IP</span>
+                                                <span class="kv-value mono">
+                                                    <span id="managementIp">—</span>
+                                                    <button class="btn-icon" id="openManagementBtn"
+                                                        onclick="openManagement()" title="Open">
+                                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                                                            stroke="currentColor" stroke-width="2">
+                                                            <path
+                                                                d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6">
+                                                            </path>
+                                                            <polyline points="15 3 21 3 21 9"></polyline>
+                                                            <line x1="10" y1="14" x2="21" y2="3"></line>
+                                                        </svg>
+                                                    </button>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- WiFi -->
+                                <div class="content-section">
+                                    <div class="section-header">
+                                        <span class="section-title">WiFi</span>
+                                        <span class="badge neutral" id="totalSSIDsBadge">— SSIDs</span>
+                                    </div>
+                                    <div class="section-body">
+                                        <!-- Summary Cards for Quick Actions -->
+                                        <div class="wifi-grid">
+                                            <div class="wifi-card">
+                                                <div class="wifi-card-header">
+                                                    <span class="wifi-band">2.4 GHz</span>
+                                                    <span class="wifi-status" id="wifi24Status">Active</span>
+                                                </div>
+                                                <div class="wifi-details">
+                                                    <div class="wifi-row">
+                                                        <span class="wifi-row-label">SSID</span>
+                                                        <span class="wifi-row-value" id="ssid24">—</span>
+                                                    </div>
+                                                    <div class="wifi-row">
+                                                        <span class="wifi-row-label">Channel</span>
+                                                        <span class="wifi-row-value" id="channel24">—</span>
+                                                    </div>
+                                                    <div class="wifi-row">
+                                                        <span class="wifi-row-label">Clients</span>
+                                                        <span class="wifi-row-value" id="clients24">0</span>
+                                                    </div>
+                                                </div>
+                                                <div class="wifi-actions">
+                                                    <button class="btn btn-secondary"
+                                                        onclick="showOptimizeModal('24ghz')">Optimize</button>
+                                                    <button class="btn btn-ghost"
+                                                        onclick="showSSIDModal('24ghz')">SSID</button>
+                                                    <button class="btn btn-ghost"
+                                                        onclick="showPasswordModal('24ghz')">Password</button>
+                                                </div>
+                                            </div>
+
+                                            <div class="wifi-card">
+                                                <div class="wifi-card-header">
+                                                    <span class="wifi-band">5 GHz</span>
+                                                    <span class="wifi-status" id="wifi5Status">Active</span>
+                                                </div>
+                                                <div class="wifi-details">
+                                                    <div class="wifi-row">
+                                                        <span class="wifi-row-label">SSID</span>
+                                                        <span class="wifi-row-value" id="ssid5">—</span>
+                                                    </div>
+                                                    <div class="wifi-row">
+                                                        <span class="wifi-row-label">Channel</span>
+                                                        <span class="wifi-row-value" id="channel5">—</span>
+                                                    </div>
+                                                    <div class="wifi-row">
+                                                        <span class="wifi-row-label">Clients</span>
+                                                        <span class="wifi-row-value" id="clients5">0</span>
+                                                    </div>
+                                                </div>
+                                                <div class="wifi-actions">
+                                                    <button class="btn btn-secondary"
+                                                        onclick="showOptimizeModal('5ghz')">Optimize</button>
+                                                    <button class="btn btn-ghost"
+                                                        onclick="showSSIDModal('5ghz')">SSID</button>
+                                                    <button class="btn btn-ghost"
+                                                        onclick="showPasswordModal('5ghz')">Password</button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- All SSIDs List -->
+                                        <div class="ssid-list-section">
+                                            <div class="ssid-list-header">
+                                                <span class="section-subtitle">All SSIDs</span>
+                                                <button class="btn btn-ghost btn-sm" onclick="loadAllSSIDs()">↻
+                                                    Refresh</button>
+                                            </div>
+                                            <div class="ssid-list" id="ssidList">
+                                                <div class="ssid-empty">Search a device to see SSIDs</div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                        </aside>
+
+                            <!-- Sidebar: OLT + Activity -->
+                            <aside class="dashboard-sidebar">
+                                <!-- OLT Info -->
+                                <div class="content-section sidebar-section">
+                                    <div class="section-header">
+                                        <span class="section-title">OLT Info</span>
+                                        <span class="badge neutral" id="oltPhaseState">—</span>
+                                    </div>
+                                    <div class="section-body">
+                                        <div class="sidebar-kv-list">
+                                            <div class="sidebar-kv">
+                                                <span class="sidebar-kv-label">Customer</span>
+                                                <span class="sidebar-kv-value" id="oltCustomerName">—</span>
+                                            </div>
+                                            <div class="sidebar-kv">
+                                                <span class="sidebar-kv-label">ODP</span>
+                                                <span class="sidebar-kv-value" id="oltODP">—</span>
+                                            </div>
+                                            <div class="sidebar-kv">
+                                                <span class="sidebar-kv-label">Source</span>
+                                                <span class="sidebar-kv-value" id="oltSource">—</span>
+                                            </div>
+                                            <div class="sidebar-kv">
+                                                <span class="sidebar-kv-label">Status</span>
+                                                <span class="sidebar-kv-value" id="oltLastStatus">—</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Activity -->
+                                <div class="content-section sidebar-section" id="activitySection">
+                                    <div class="section-header">
+                                        <span class="section-title">Activity</span>
+                                        <span class="search-count" id="searchCountLabel">0 searches</span>
+                                    </div>
+                                    <div class="section-body">
+                                        <!-- Summon Progress Bar -->
+                                        <div class="summon-progress hidden" id="summonProgress">
+                                            <div class="summon-progress-bar"></div>
+                                            <span class="summon-progress-text">Summoning modem...</span>
+                                        </div>
+                                        <div class="activity-log" id="activityLogs">
+                                            <div class="log-item">
+                                                <span class="log-time">—</span>
+                                                <span class="log-message">Ready</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="section-footer">
+                                        <button class="btn btn-ghost btn-sm" onclick="clearLogs()">Clear Log</button>
+                                    </div>
+                                </div>
+                            </aside>
+                        </div>
                     </div>
                 </div>
-            </div>
         </main>
     </div>
 
@@ -633,15 +655,45 @@
                 const data = await res.json();
                 if (data.success && data.wifi_config) {
                     currentDevice = data.wifi_config;
-                    displayDevice(currentDevice);
+
+                    // Hide all states first
                     document.getElementById('emptyState').classList.add('hidden');
-                    document.getElementById('dashboardContent').classList.remove('hidden');
-                    if (cachedOltData) displayOLTData(cachedOltData);
-                    else if (currentDevice.olt_data) displayOLTData(currentDevice.olt_data);
-                    else if (currentDevice.serial_number) fetchOLTData(currentDevice.serial_number);
+                    document.getElementById('offlineState').classList.add('hidden');
+                    document.getElementById('dashboardContent').classList.add('hidden');
+
+                    // Check if device is online (connected to ACS)
+                    if (currentDevice.is_online) {
+                        // Show dashboard normally
+                        displayDevice(currentDevice);
+                        document.getElementById('dashboardContent').classList.remove('hidden');
+                        if (cachedOltData) displayOLTData(cachedOltData);
+                        else if (currentDevice.olt_data) displayOLTData(currentDevice.olt_data);
+                        else if (currentDevice.serial_number) fetchOLTData(currentDevice.serial_number);
+                    } else {
+                        // Device offline - show offline state with "Show Last Data" button
+                        document.getElementById('offlineState').classList.remove('hidden');
+                        addLog('Device not connected to ACS', 'error');
+                    }
+
                     if (showLoadingOverlay) hideLoading();
                 } else { if (showLoadingOverlay) hideLoading(); showToast(data.message || 'Failed', 'error'); }
             } catch (e) { if (showLoadingOverlay) hideLoading(); showToast(e.message, 'error'); }
+        }
+
+        function showLastData() {
+            if (!currentDevice) {
+                showToast('No cached data available', 'error');
+                return;
+            }
+            // Hide offline state, show dashboard with cached data
+            document.getElementById('offlineState').classList.add('hidden');
+            document.getElementById('dashboardContent').classList.remove('hidden');
+            displayDevice(currentDevice);
+            if (cachedOltData) displayOLTData(cachedOltData);
+            else if (currentDevice.olt_data) displayOLTData(currentDevice.olt_data);
+            else if (currentDevice.serial_number) fetchOLTData(currentDevice.serial_number);
+            showToast('Showing last known data', 'info');
+            addLog('Showing last cached data', 'info');
         }
 
         function displayDevice(c) {

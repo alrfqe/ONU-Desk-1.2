@@ -1084,6 +1084,87 @@ body {
     margin: 0 auto;
 }
 
+/* === Offline State === */
+.offline-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 20px;
+    text-align: center;
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--gray-200);
+    margin-top: 16px;
+}
+
+.offline-icon {
+    width: 64px;
+    height: 64px;
+    color: var(--warning);
+    margin-bottom: 20px;
+}
+
+.offline-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.offline-title {
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--gray-700);
+    margin: 0 0 8px 0;
+}
+
+.offline-desc {
+    font-size: var(--text-sm);
+    color: var(--gray-500);
+    margin: 0 0 24px 0;
+    max-width: 300px;
+}
+
+.offline-state .btn {
+    display: inline-flex;
+    align-items: center;
+}
+
+/* === Sidebar KV List === */
+.sidebar-section {
+    margin-bottom: 16px;
+}
+
+.sidebar-section:last-child {
+    margin-bottom: 0;
+}
+
+.sidebar-kv-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sidebar-kv {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.sidebar-kv-label {
+    font-size: var(--text-xs);
+    color: var(--gray-500);
+    flex-shrink: 0;
+}
+
+.sidebar-kv-value {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--gray-800);
+    text-align: right;
+    word-break: break-word;
+}
+
 /* === SSID List Section === */
 .ssid-list-section {
     margin-top: 16px;
