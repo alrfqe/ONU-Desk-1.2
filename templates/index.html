@@ -1041,19 +1041,43 @@
 
         async function refreshDevice() {
             if (!currentDeviceId) return showToast('No device', 'error');
-            showLoading('Refreshing...');
-            try { const res = await fetch(`/api/refresh/${encodeURIComponent(currentDeviceId)}`, { method: 'POST' }); const d = await res.json(); if (d.success) { setTimeout(() => getDeviceConfig(currentDeviceId), 1000); showToast('Refreshed', 'success'); } else { hideLoading(); showToast('Failed', 'error'); } }
-            catch (e) { hideLoading(); showToast(e.message, 'error'); }
+            addLog('Refreshing modem...', 'info');
+            try {
+                const res = await fetch(`/api/refresh/${encodeURIComponent(currentDeviceId)}`, { method: 'POST' });
+                const d = await res.json();
+                if (d.success) {
+                    addLog('Refresh sent ✓', 'success');
+                    showToast('Refreshed', 'success');
+                    setTimeout(() => getDeviceConfig(currentDeviceId, false), 1000);
+                } else {
+                    addLog('Refresh failed', 'error');
+                    showToast('Failed', 'error');
+                }
+            } catch (e) {
+                addLog('Refresh error', 'error');
+                showToast(e.message, 'error');
+            }
         }
 
         async function rebootDevice() {
             if (!currentDeviceId) return showToast('No device', 'error');
             const sn = currentDevice?.serial_number || currentDeviceId;
             if (!confirm(`Restart modem ${sn}?`)) return;
-            showLoading('Rebooting...');
-            try { const res = await fetch(`/api/reboot/${encodeURIComponent(currentDeviceId)}`, { method: 'POST' }); const d = await res.json(); if (d.success) { showToast('Reboot sent', 'success'); addLog(`Reboot: ${sn}`, 'warning'); } else showToast(d.message || 'Failed', 'error'); }
-            catch (e) { showToast(e.message, 'error'); }
-            finally { hideLoading(); }
+            addLog('Rebooting modem...', 'warning');
+            try {
+                const res = await fetch(`/api/reboot/${encodeURIComponent(currentDeviceId)}`, { method: 'POST' });
+                const d = await res.json();
+                if (d.success) {
+                    addLog(`Reboot sent ✓`, 'success');
+                    showToast('Reboot sent', 'success');
+                } else {
+                    addLog('Reboot failed', 'error');
+                    showToast(d.message || 'Failed', 'error');
+                }
+            } catch (e) {
+                addLog('Reboot error', 'error');
+                showToast(e.message, 'error');
+            }
         }
 
         function formatUptime(s) { if (!s) return '—'; const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return `${d}d ${h}h ${m}m`; }
@@ -1082,10 +1106,22 @@
             if (!ssid) return showToast('Enter SSID', 'error');
             if (!currentDeviceId) return showToast('No device', 'error');
             closeSSIDModal();
-            showLoading('Saving...');
-            try { const res = await fetch(`/api/ssid/${encodeURIComponent(currentDeviceId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ssid, band: currentSSIDBand }) }); const d = await res.json(); if (d.success) { showToast('SSID changed', 'success'); addLog(`SSID: ${ssid}`, 'success'); setTimeout(() => getDeviceConfig(currentDeviceId), 2000); } else showToast(d.message || 'Failed', 'error'); }
-            catch (e) { showToast(e.message, 'error'); }
-            finally { hideLoading(); }
+            addLog(`Changing SSID to ${ssid}...`, 'info');
+            try {
+                const res = await fetch(`/api/ssid/${encodeURIComponent(currentDeviceId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ssid, band: currentSSIDBand }) });
+                const d = await res.json();
+                if (d.success) {
+                    addLog(`SSID changed ✓`, 'success');
+                    showToast('SSID changed', 'success');
+                    setTimeout(() => getDeviceConfig(currentDeviceId, false), 2000);
+                } else {
+                    addLog('SSID change failed', 'error');
+                    showToast(d.message || 'Failed', 'error');
+                }
+            } catch (e) {
+                addLog('SSID error', 'error');
+                showToast(e.message, 'error');
+            }
         }
 
         function showPasswordModal(band) { currentPasswordBand = band; document.getElementById('passwordModalBandLabel').textContent = band === '24ghz' ? '(2.4G)' : '(5G)'; document.getElementById('newPassword').value = ''; document.getElementById('passwordModal').classList.remove('hidden'); }
@@ -1095,10 +1131,21 @@
             if (!pw || pw.length < 8) return showToast('Min 8 chars', 'error');
             if (!currentDeviceId) return showToast('No device', 'error');
             closePasswordModal();
-            showLoading('Saving...');
-            try { const res = await fetch(`/api/password/${encodeURIComponent(currentDeviceId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw, band: currentPasswordBand }) }); const d = await res.json(); if (d.success) { showToast('Password changed', 'success'); addLog('Password changed', 'success'); } else showToast(d.message || 'Failed', 'error'); }
-            catch (e) { showToast(e.message, 'error'); }
-            finally { hideLoading(); }
+            addLog('Changing password...', 'info');
+            try {
+                const res = await fetch(`/api/password/${encodeURIComponent(currentDeviceId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw, band: currentPasswordBand }) });
+                const d = await res.json();
+                if (d.success) {
+                    addLog('Password changed ✓', 'success');
+                    showToast('Password changed', 'success');
+                } else {
+                    addLog('Password change failed', 'error');
+                    showToast(d.message || 'Failed', 'error');
+                }
+            } catch (e) {
+                addLog('Password error', 'error');
+                showToast(e.message, 'error');
+            }
         }
 
         function showOptimizeModal(band) { currentOptimizeBand = band; document.getElementById('optimizeModalBandLabel').textContent = band === '24ghz' ? '2.4 GHz' : '5 GHz'; populateChannelOptions(); document.getElementById('optimizeModal').classList.remove('hidden'); }
@@ -1113,10 +1160,22 @@
             const ch = document.getElementById('channelSelect').value;
             if (!currentDeviceId) return showToast('No device', 'error');
             closeOptimizeModal();
-            showLoading('Optimizing...');
-            try { const res = await fetch(`/api/optimize/${encodeURIComponent(currentDeviceId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: parseInt(ch), band: currentOptimizeBand }) }); const d = await res.json(); if (d.success) { showToast(`Channel: ${ch}`, 'success'); addLog(`Channel: ${ch}`, 'success'); setTimeout(() => getDeviceConfig(currentDeviceId), 2000); } else showToast(d.message || 'Failed', 'error'); }
-            catch (e) { showToast(e.message, 'error'); }
-            finally { hideLoading(); }
+            addLog(`Optimizing channel to ${ch}...`, 'info');
+            try {
+                const res = await fetch(`/api/optimize/${encodeURIComponent(currentDeviceId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: parseInt(ch), band: currentOptimizeBand }) });
+                const d = await res.json();
+                if (d.success) {
+                    addLog(`Channel ${ch} ✓`, 'success');
+                    showToast(`Channel: ${ch}`, 'success');
+                    setTimeout(() => getDeviceConfig(currentDeviceId, false), 2000);
+                } else {
+                    addLog('Optimize failed', 'error');
+                    showToast(d.message || 'Failed', 'error');
+                }
+            } catch (e) {
+                addLog('Optimize error', 'error');
+                showToast(e.message, 'error');
+            }
         }
 
         async function showDevices(band = null) {
