@@ -122,25 +122,88 @@
                     </div>
                 </div>
 
-                <!-- Offline State (ACS not connected) -->
-                <div id="offlineState" class="offline-state hidden">
-                    <div class="offline-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="12" y1="8" x2="12" y2="12"></line>
-                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                        </svg>
+                <!-- Offline State (ACS not connected) - with sidebar -->
+                <div id="offlineState" class="hidden">
+                    <div class="dashboard-layout">
+                        <!-- Main Content - Offline Message -->
+                        <div class="dashboard-main">
+                            <div class="content-section">
+                                <div class="offline-state-content">
+                                    <div class="offline-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                        </svg>
+                                    </div>
+                                    <h3 class="offline-title">Modem Not Connected to ACS</h3>
+                                    <p class="offline-desc">Device tidak terkoneksi dengan ACS setelah summon. Data
+                                        mungkin tidak up-to-date.</p>
+                                    <button class="btn btn-primary" onclick="showLastData()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                            style="width:16px;height:16px;margin-right:6px;">
+                                            <polyline points="1 4 1 10 7 10"></polyline>
+                                            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                                        </svg>
+                                        Show Last Data
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sidebar - OLT + Activity -->
+                        <aside class="dashboard-sidebar">
+                            <!-- OLT Info Section -->
+                            <div class="content-section sidebar-section">
+                                <div class="section-header">
+                                    <span class="section-title">🔌 OLT Info</span>
+                                </div>
+                                <div class="section-body">
+                                    <div class="sidebar-kv-list">
+                                        <div class="sidebar-kv">
+                                            <span class="sidebar-kv-label">Customer</span>
+                                            <span class="sidebar-kv-value" id="oltCustomerOffline">—</span>
+                                        </div>
+                                        <div class="sidebar-kv">
+                                            <span class="sidebar-kv-label">ODP</span>
+                                            <span class="sidebar-kv-value" id="oltOdpOffline">—</span>
+                                        </div>
+                                        <div class="sidebar-kv">
+                                            <span class="sidebar-kv-label">Source</span>
+                                            <span class="sidebar-kv-value" id="oltSourceOffline">—</span>
+                                        </div>
+                                        <div class="sidebar-kv">
+                                            <span class="sidebar-kv-label">Status</span>
+                                            <span class="sidebar-kv-value" id="oltLastStatusOffline">—</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Activity -->
+                            <div class="content-section sidebar-section">
+                                <div class="section-header">
+                                    <span class="section-title">Activity</span>
+                                    <span class="search-count" id="searchCountLabelOffline">0 searches</span>
+                                </div>
+                                <div class="section-body">
+                                    <div class="summon-progress hidden" id="summonProgressOffline">
+                                        <div class="summon-progress-bar"></div>
+                                        <span class="summon-progress-text">Summoning modem...</span>
+                                    </div>
+                                    <div class="activity-log" id="activityLogsOffline">
+                                        <div class="log-item">
+                                            <span class="log-time">—</span>
+                                            <span class="log-message">Ready</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="section-footer">
+                                    <button class="btn btn-ghost btn-sm" onclick="clearLogs()">Clear Log</button>
+                                </div>
+                            </div>
+                        </aside>
                     </div>
-                    <h3 class="offline-title">Modem Not Connected to ACS</h3>
-                    <p class="offline-desc">Device tidak terkoneksi dengan ACS. Data mungkin tidak up-to-date.</p>
-                    <button class="btn btn-primary" onclick="showLastData()">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            style="width:16px;height:16px;margin-right:6px;">
-                            <polyline points="1 4 1 10 7 10"></polyline>
-                            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-                        </svg>
-                        Show Last Data
-                    </button>
                 </div>
 
                 <!-- Dashboard -->
@@ -586,12 +649,34 @@
                     incrementSearchCount();
                     addLog(`Search: ${q}`, 'info');
 
-                    // Show data immediately (non-blocking)
+                    // Fetch OLT data first (always show sidebar info)
+                    if (cachedOltData) {
+                        displayOLTData(cachedOltData);
+                    } else {
+                        // Get serial from device and fetch OLT
+                        const deviceRes = await fetch(`/api/device/${encodeURIComponent(currentDeviceId)}`);
+                        const deviceData = await deviceRes.json();
+                        if (deviceData.success && deviceData.wifi_config?.serial_number) {
+                            fetchOLTData(deviceData.wifi_config.serial_number);
+                        }
+                    }
+
+                    // Step 1: Summon modem first
+                    addLog('Summoning modem...', 'info');
+                    showSummonProgress();
+                    try {
+                        await fetch(`/api/refresh/${encodeURIComponent(currentDeviceId)}`, { method: 'POST' });
+                        // Wait for modem to respond
+                        await new Promise(r => setTimeout(r, 3000));
+                        addLog('Summon completed', 'success');
+                    } catch (e) {
+                        addLog('Summon failed', 'error');
+                    }
+                    hideSummonProgress();
+
+                    // Step 2: Now check device status after summon
                     await getDeviceConfig(currentDeviceId, false);
                     showToast('Device found', 'success');
-
-                    // Summon in background with progress bar
-                    summonInBackground(currentDeviceId);
                 }
                 else if (data.olt_only && data.olt_data) {
                     currentDeviceId = null;
@@ -816,9 +901,21 @@
             if (d.success) {
                 let name = d.customer_name || '—';
                 if (name.includes('.')) name = name.split('.').pop().replace(/-/g, ' ');
+
+                // Update main dashboard sidebar
                 document.getElementById('oltCustomerName').textContent = name;
                 document.getElementById('oltODP').textContent = d.odp || '—';
                 document.getElementById('oltSource').textContent = `${d.olt_name || ''} ${d.interface || ''}`.trim() || '—';
+
+                // Update offline state sidebar too
+                const elCustOffline = document.getElementById('oltCustomerOffline');
+                const elOdpOffline = document.getElementById('oltOdpOffline');
+                const elSrcOffline = document.getElementById('oltSourceOffline');
+                const elStatusOffline = document.getElementById('oltLastStatusOffline');
+                if (elCustOffline) elCustOffline.textContent = name;
+                if (elOdpOffline) elOdpOffline.textContent = d.odp || '—';
+                if (elSrcOffline) elSrcOffline.textContent = `${d.olt_name || ''} ${d.interface || ''}`.trim() || '—';
+
                 const ps = (d.phase_state || '').toLowerCase();
                 const psEl = document.getElementById('oltPhaseState');
                 if (ps.includes('los')) { psEl.textContent = 'LOS'; psEl.className = 'badge error'; }
@@ -826,8 +923,12 @@
                 else if (ps.includes('logging')) { psEl.textContent = 'LOG'; psEl.className = 'badge warning'; }
                 else if (ps.includes('working') || ps.includes('sync') || ps.includes('online')) { psEl.textContent = 'OK'; psEl.className = 'badge success'; }
                 else { psEl.textContent = d.phase_state?.toUpperCase() || '—'; psEl.className = 'badge neutral'; }
+
                 const m = (d.last_status || '').match(/(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})/);
-                document.getElementById('oltLastStatus').textContent = m ? m[1] : (d.last_status || '—');
+                const statusText = m ? m[1] : (d.last_status || '—');
+                document.getElementById('oltLastStatus').textContent = statusText;
+                if (elStatusOffline) elStatusOffline.textContent = statusText;
+
                 addLog(`OLT: ${d.olt_name}`, 'success');
             } else {
                 document.getElementById('oltCustomerName').textContent = 'Not found';
