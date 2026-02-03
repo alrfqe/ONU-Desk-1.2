@@ -203,11 +203,12 @@
                                             <span class="kv-label">Management IP</span>
                                             <span class="kv-value mono">
                                                 <span id="managementIp">—</span>
-                                                <button class="btn-icon" id="openManagementBtn" onclick="openManagement()"
-                                                    title="Open">
+                                                <button class="btn-icon" id="openManagementBtn"
+                                                    onclick="openManagement()" title="Open">
                                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
                                                         stroke="currentColor" stroke-width="2">
-                                                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6">
+                                                        <path
+                                                            d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6">
                                                         </path>
                                                         <polyline points="15 3 21 3 21 9"></polyline>
                                                         <line x1="10" y1="14" x2="21" y2="3"></line>
@@ -248,7 +249,8 @@
                                             <div class="wifi-actions">
                                                 <button class="btn btn-secondary"
                                                     onclick="showOptimizeModal('24ghz')">Optimize</button>
-                                                <button class="btn btn-ghost" onclick="showSSIDModal('24ghz')">SSID</button>
+                                                <button class="btn btn-ghost"
+                                                    onclick="showSSIDModal('24ghz')">SSID</button>
                                                 <button class="btn btn-ghost"
                                                     onclick="showPasswordModal('24ghz')">Password</button>
                                             </div>
@@ -276,7 +278,8 @@
                                             <div class="wifi-actions">
                                                 <button class="btn btn-secondary"
                                                     onclick="showOptimizeModal('5ghz')">Optimize</button>
-                                                <button class="btn btn-ghost" onclick="showSSIDModal('5ghz')">SSID</button>
+                                                <button class="btn btn-ghost"
+                                                    onclick="showSSIDModal('5ghz')">SSID</button>
                                                 <button class="btn btn-ghost"
                                                     onclick="showPasswordModal('5ghz')">Password</button>
                                             </div>
@@ -322,6 +325,11 @@
                                     <span class="search-count" id="searchCountLabel">0 searches</span>
                                 </div>
                                 <div class="section-body">
+                                    <!-- Summon Progress Bar -->
+                                    <div class="summon-progress hidden" id="summonProgress">
+                                        <div class="summon-progress-bar"></div>
+                                        <span class="summon-progress-text">Summoning modem...</span>
+                                    </div>
                                     <div class="activity-log" id="activityLogs">
                                         <div class="log-item">
                                             <span class="log-time">—</span>
@@ -524,19 +532,30 @@
             const q = document.getElementById('searchInput').value.trim();
             if (!q) return showToast('Enter a search query', 'error');
             hideSuggestions();
-            showLoading('Searching...');
             const t = detectSearchType(q);
             const apiType = t === 'cid' ? 'pppoe' : t;
+
+            // Show mini loading in search button
+            const searchBtn = document.querySelector('.search-row .btn-primary');
+            const originalText = searchBtn?.innerHTML;
+            if (searchBtn) searchBtn.innerHTML = '<div class="btn-spinner"></div>';
+
             try {
                 const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&type=${apiType}`);
                 const data = await res.json();
                 cachedOltData = data.olt_data || null;
+
                 if (data.success && data.devices?.length > 0) {
                     currentDeviceId = data.devices[0]._id;
                     incrementSearchCount();
                     addLog(`Search: ${q}`, 'info');
-                    await summonAndLoadDevice(currentDeviceId);
+
+                    // Show data immediately (non-blocking)
+                    await getDeviceConfig(currentDeviceId, false);
                     showToast('Device found', 'success');
+
+                    // Summon in background with progress bar
+                    summonInBackground(currentDeviceId);
                 }
                 else if (data.olt_only && data.olt_data) {
                     currentDeviceId = null;
@@ -544,14 +563,15 @@
                     incrementSearchCount();
                     addLog(`Search: ${q} (OLT only)`, 'info');
                     displayOLTOnlyDevice(data.olt_data);
-                    hideLoading();
                     showToast('Found in OLT', 'success');
                 }
                 else {
-                    hideLoading();
                     showToast('Not found', 'error');
                 }
-            } catch (e) { hideLoading(); showToast(e.message, 'error'); }
+            } catch (e) { showToast(e.message, 'error'); }
+            finally {
+                if (searchBtn) searchBtn.innerHTML = originalText;
+            }
         }
 
         function incrementSearchCount() {
@@ -560,24 +580,40 @@
             if (label) label.textContent = `${searchCount} searches`;
         }
 
-        async function summonAndLoadDevice(id) {
-            showLoading('Summoning modem...');
+        function showSummonProgress() {
+            const el = document.getElementById('summonProgress');
+            if (el) el.classList.remove('hidden');
+        }
+
+        function hideSummonProgress() {
+            const el = document.getElementById('summonProgress');
+            if (el) el.classList.add('hidden');
+        }
+
+        async function summonInBackground(id) {
+            showSummonProgress();
+            addLog('Summoning modem...', 'info');
             try {
-                // Trigger refresh/summon
                 await fetch(`/api/refresh/${encodeURIComponent(id)}`, { method: 'POST' });
-                // Wait for modem to respond
-                await new Promise(r => setTimeout(r, 2000));
-                // Load fresh data
-                await getDeviceConfig(id);
-                addLog('Data refreshed', 'success');
+                // Wait for modem response
+                await new Promise(r => setTimeout(r, 2500));
+                // Load fresh data silently
+                await getDeviceConfig(id, false);
+                addLog('Data refreshed ✓', 'success');
             } catch (e) {
-                // Fallback: load cached data
-                await getDeviceConfig(id);
+                addLog('Summon failed', 'error');
+            } finally {
+                hideSummonProgress();
             }
         }
 
-        async function getDeviceConfig(id) {
-            showLoading('Loading...');
+        // Legacy function - keep for manual refresh button
+        async function summonAndLoadDevice(id) {
+            await summonInBackground(id);
+        }
+
+        async function getDeviceConfig(id, showLoadingOverlay = true) {
+            if (showLoadingOverlay) showLoading('Loading...');
             try {
                 const res = await fetch(`/api/device/${encodeURIComponent(id)}`);
                 const data = await res.json();
@@ -589,9 +625,9 @@
                     if (cachedOltData) displayOLTData(cachedOltData);
                     else if (currentDevice.olt_data) displayOLTData(currentDevice.olt_data);
                     else if (currentDevice.serial_number) fetchOLTData(currentDevice.serial_number);
-                    hideLoading();
-                } else { hideLoading(); showToast(data.message || 'Failed', 'error'); }
-            } catch (e) { hideLoading(); showToast(e.message, 'error'); }
+                    if (showLoadingOverlay) hideLoading();
+                } else { if (showLoadingOverlay) hideLoading(); showToast(data.message || 'Failed', 'error'); }
+            } catch (e) { if (showLoadingOverlay) hideLoading(); showToast(e.message, 'error'); }
         }
 
         function displayDevice(c) {
