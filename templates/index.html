@@ -128,7 +128,15 @@
                         <!-- Main Content - Offline Message -->
                         <div class="dashboard-main">
                             <div class="content-section">
-                                <div class="offline-state-content">
+                                <!-- Connecting State (loading ACS) -->
+                                <div id="connectingStateContent" class="connecting-state-content">
+                                    <div class="connecting-spinner"></div>
+                                    <h3 class="connecting-title">Connecting to ACS...</h3>
+                                    <p class="connecting-desc">Mencoba menghubungi modem melalui ACS</p>
+                                </div>
+
+                                <!-- Offline State (ACS timeout/not connected) -->
+                                <div id="offlineStateContent" class="offline-state-content hidden">
                                     <div class="offline-icon">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                             <circle cx="12" cy="12" r="10"></circle>
@@ -649,7 +657,16 @@
                     incrementSearchCount();
                     addLog(`Search: ${q}`, 'info');
 
-                    // Fetch OLT data first (always show sidebar info)
+                    // STEP 1: Show offlineState with connecting state + OLT sidebar immediately
+                    document.getElementById('emptyState').classList.add('hidden');
+                    document.getElementById('dashboardContent').classList.add('hidden');
+                    document.getElementById('offlineState').classList.remove('hidden');
+
+                    // Show connecting state, hide offline content
+                    document.getElementById('connectingStateContent').classList.remove('hidden');
+                    document.getElementById('offlineStateContent').classList.add('hidden');
+
+                    // Display OLT data immediately (fast from database)
                     if (cachedOltData) {
                         displayOLTData(cachedOltData);
                     } else {
@@ -661,9 +678,12 @@
                         }
                     }
 
-                    // Step 1: Summon modem first
-                    addLog('Summoning modem...', 'info');
-                    showSummonProgress();
+                    addLog('Connecting to ACS...', 'info');
+
+                    // Restore search button
+                    if (searchBtn) searchBtn.innerHTML = originalText;
+
+                    // STEP 2: Summon modem (async, non-blocking)
                     try {
                         await fetch(`/api/refresh/${encodeURIComponent(currentDeviceId)}`, { method: 'POST' });
                         // Wait for modem to respond
@@ -672,11 +692,36 @@
                     } catch (e) {
                         addLog('Summon failed', 'error');
                     }
-                    hideSummonProgress();
 
-                    // Step 2: Now check device status after summon
-                    await getDeviceConfig(currentDeviceId, false);
-                    showToast('Device found', 'success');
+                    // STEP 3: Check device status after summon
+                    const statusRes = await fetch(`/api/device/${encodeURIComponent(currentDeviceId)}`);
+                    const statusData = await statusRes.json();
+
+                    if (statusData.success && statusData.wifi_config) {
+                        currentDevice = statusData.wifi_config;
+                        const isOnline = currentDevice.is_online === true;
+
+                        if (isOnline) {
+                            // Device online - show dashboard
+                            document.getElementById('offlineState').classList.add('hidden');
+                            document.getElementById('dashboardContent').classList.remove('hidden');
+                            displayDevice(currentDevice);
+                            addLog('Connected to ACS ✓', 'success');
+                            showToast('Device connected', 'success');
+                        } else {
+                            // Device still offline - switch from connecting to offline state
+                            document.getElementById('connectingStateContent').classList.add('hidden');
+                            document.getElementById('offlineStateContent').classList.remove('hidden');
+                            addLog('ACS not responding', 'error');
+                            showToast('ACS not connected', 'warning');
+                        }
+                    } else {
+                        // Failed to get device status
+                        document.getElementById('connectingStateContent').classList.add('hidden');
+                        document.getElementById('offlineStateContent').classList.remove('hidden');
+                        addLog('Failed to get device status', 'error');
+                    }
+                    return; // Early return since we handled search button above
                 }
                 else if (data.olt_only && data.olt_data) {
                     currentDeviceId = null;
