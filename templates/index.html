@@ -653,16 +653,20 @@
             try {
                 const res = await fetch(`/api/device/${encodeURIComponent(id)}`);
                 const data = await res.json();
+
+                // Hide all states first
+                document.getElementById('emptyState').classList.add('hidden');
+                document.getElementById('offlineState').classList.add('hidden');
+                document.getElementById('dashboardContent').classList.add('hidden');
+
                 if (data.success && data.wifi_config) {
                     currentDevice = data.wifi_config;
 
-                    // Hide all states first
-                    document.getElementById('emptyState').classList.add('hidden');
-                    document.getElementById('offlineState').classList.add('hidden');
-                    document.getElementById('dashboardContent').classList.add('hidden');
-
                     // Check if device is online (connected to ACS)
-                    if (currentDevice.is_online) {
+                    // Treat undefined/null as offline
+                    const isOnline = currentDevice.is_online === true;
+
+                    if (isOnline) {
                         // Show dashboard normally
                         displayDevice(currentDevice);
                         document.getElementById('dashboardContent').classList.remove('hidden');
@@ -673,11 +677,24 @@
                         // Device offline - show offline state with "Show Last Data" button
                         document.getElementById('offlineState').classList.remove('hidden');
                         addLog('Device not connected to ACS', 'error');
+                        // Also fetch OLT data for sidebar
+                        if (cachedOltData) displayOLTData(cachedOltData);
+                        else if (currentDevice.olt_data) displayOLTData(currentDevice.olt_data);
+                        else if (currentDevice.serial_number) fetchOLTData(currentDevice.serial_number);
                     }
 
                     if (showLoadingOverlay) hideLoading();
-                } else { if (showLoadingOverlay) hideLoading(); showToast(data.message || 'Failed', 'error'); }
-            } catch (e) { if (showLoadingOverlay) hideLoading(); showToast(e.message, 'error'); }
+                } else {
+                    // No wifi_config - show empty or error
+                    document.getElementById('emptyState').classList.remove('hidden');
+                    if (showLoadingOverlay) hideLoading();
+                    showToast(data.message || 'Device data not available', 'error');
+                }
+            } catch (e) {
+                document.getElementById('emptyState').classList.remove('hidden');
+                if (showLoadingOverlay) hideLoading();
+                showToast(e.message, 'error');
+            }
         }
 
         function showLastData() {
