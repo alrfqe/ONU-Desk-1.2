@@ -191,6 +191,17 @@ def get_device(device_id):
     return jsonify(result)
 
 
+@app.route('/api/ssids/<path:device_id>')
+def get_ssids(device_id):
+    """
+    Get ALL SSIDs and connected devices for a device.
+    Returns complete list of SSIDs with clients per SSID.
+    """
+    add_log(f"Getting all SSIDs for: {device_id}")
+    result = genie.get_all_ssids(device_id)
+    return jsonify(result)
+
+
 @app.route('/api/optimize/<path:device_id>', methods=['POST'])
 def optimize_wifi(device_id):
     """

@@ -961,6 +961,115 @@ class GenieACSClient:
         
         return {"success": True, "devices": devices, "count": len(devices)}
     
+    def get_all_ssids(self, device_id):
+        """
+        Get ALL SSIDs from WLANConfiguration with connected devices per SSID.
+        Unlike get_wifi_params which only returns 2 bands, this returns ALL configured SSIDs.
+        """
+        result = self.get_device_info(device_id)
+        if not result.get("success"):
+            return result
+        
+        device = result.get("device", {})
+        ssid_list = []
+        
+        try:
+            lan = device.get("InternetGatewayDevice", {}).get("LANDevice", {})
+            
+            # Build MAC → Hostname lookup from Hosts table
+            mac_to_hostname = {}
+            for lid, ldata in lan.items():
+                if not isinstance(ldata, dict):
+                    continue
+                hosts = ldata.get("Hosts", {}).get("Host", {})
+                for idx, host in hosts.items():
+                    if not isinstance(host, dict) or not str(idx).isdigit():
+                        continue
+                    mac = self._get_value(host, "MACAddress")
+                    hostname = self._get_value(host, "HostName")
+                    if mac and hostname:
+                        mac_to_hostname[mac.lower()] = hostname
+            
+            # Iterate all WLANConfiguration entries
+            for lid, ldata in lan.items():
+                if not isinstance(ldata, dict):
+                    continue
+                
+                wlan = ldata.get("WLANConfiguration", {})
+                for wid, wconfig in wlan.items():
+                    if not isinstance(wconfig, dict) or not str(wid).isdigit():
+                        continue
+                    
+                    # Get SSID properties
+                    ssid = self._get_value(wconfig, "SSID") or f"WLAN-{wid}"
+                    enabled = self._get_value(wconfig, "Enable")
+                    channel = self._get_value(wconfig, "Channel")
+                    total_assoc = self._get_value(wconfig, "TotalAssociations") or 0
+                    security = self._get_value(wconfig, "BeaconType") or self._get_value(wconfig, "Standard")
+                    
+                    # Determine band from channel
+                    try:
+                        ch = int(channel) if channel else 0
+                        band = "5GHz" if ch > 14 else "2.4GHz"
+                    except:
+                        band = "2.4GHz" if wid in ["1", "2"] else "5GHz"
+                    
+                    # Get connected clients for this SSID
+                    clients = []
+                    assoc = wconfig.get("AssociatedDevice", {})
+                    for aid, adata in assoc.items():
+                        if not isinstance(adata, dict) or not str(aid).isdigit():
+                            continue
+                        
+                        mac = self._get_value(adata, "AssociatedDeviceMACAddress")
+                        ip = self._get_value(adata, "AssociatedDeviceIPAddress")
+                        rssi = self._get_value(adata, "X_ZTE-COM_RSSI") or self._get_value(adata, "SignalStrength")
+                        
+                        if mac:
+                            hostname = mac_to_hostname.get(mac.lower(), "")
+                            if not hostname or hostname.lower() in ["wlan0", "unknown", "*"]:
+                                hostname = ""
+                            
+                            clients.append({
+                                "mac": mac,
+                                "ip": ip or "-",
+                                "hostname": hostname,
+                                "rssi": rssi
+                            })
+                    
+                    # Convert enabled to boolean
+                    is_enabled = enabled in [True, "true", "1", 1]
+                    
+                    ssid_list.append({
+                        "index": wid,
+                        "path": f"InternetGatewayDevice.LANDevice.{lid}.WLANConfiguration.{wid}",
+                        "ssid": ssid,
+                        "enabled": is_enabled,
+                        "channel": channel,
+                        "band": band,
+                        "security": security,
+                        "connected": int(total_assoc) if total_assoc else len(clients),
+                        "clients": clients
+                    })
+            
+            # Sort: enabled first, then by index
+            ssid_list.sort(key=lambda x: (not x["enabled"], int(x["index"])))
+            
+        except Exception as e:
+            return {"success": False, "message": str(e)}
+        
+        # Calculate totals
+        total_active = sum(1 for s in ssid_list if s["enabled"])
+        total_clients = sum(s["connected"] for s in ssid_list)
+        
+        return {
+            "success": True, 
+            "ssids": ssid_list, 
+            "total_ssids": len(ssid_list),
+            "active_ssids": total_active,
+            "total_clients": total_clients
+        }
+    
     def _get_value(self, obj, key):
         """Helper to get _value from TR-069 format"""
         if key in obj and isinstance(obj[key], dict):

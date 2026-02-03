@@ -224,8 +224,10 @@
                             <div class="content-section">
                                 <div class="section-header">
                                     <span class="section-title">WiFi</span>
+                                    <span class="badge neutral" id="totalSSIDsBadge">— SSIDs</span>
                                 </div>
                                 <div class="section-body">
+                                    <!-- Summary Cards for Quick Actions -->
                                     <div class="wifi-grid">
                                         <div class="wifi-card">
                                             <div class="wifi-card-header">
@@ -283,6 +285,18 @@
                                                 <button class="btn btn-ghost"
                                                     onclick="showPasswordModal('5ghz')">Password</button>
                                             </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- All SSIDs List -->
+                                    <div class="ssid-list-section">
+                                        <div class="ssid-list-header">
+                                            <span class="section-subtitle">All SSIDs</span>
+                                            <button class="btn btn-ghost btn-sm" onclick="loadAllSSIDs()">↻
+                                                Refresh</button>
+                                        </div>
+                                        <div class="ssid-list" id="ssidList">
+                                            <div class="ssid-empty">Search a device to see SSIDs</div>
                                         </div>
                                     </div>
                                 </div>
@@ -661,6 +675,66 @@
             const s5 = document.getElementById('wifi5Status');
             if (w5.enabled !== false) { s5.textContent = 'Active'; s5.classList.remove('disabled'); } else { s5.textContent = 'Off'; s5.classList.add('disabled'); }
             addLog(`Loaded: ${c.model || c.serial_number}`, 'success');
+
+            // Load all SSIDs in background
+            if (currentDeviceId) loadAllSSIDs();
+        }
+
+        async function loadAllSSIDs() {
+            if (!currentDeviceId) return;
+            const container = document.getElementById('ssidList');
+            container.innerHTML = '<div class="ssid-loading">Loading SSIDs...</div>';
+
+            try {
+                const res = await fetch(`/api/ssids/${encodeURIComponent(currentDeviceId)}`);
+                const data = await res.json();
+                if (data.success) {
+                    renderSSIDList(data);
+                } else {
+                    container.innerHTML = '<div class="ssid-empty">Failed to load SSIDs</div>';
+                }
+            } catch (e) {
+                container.innerHTML = '<div class="ssid-empty">Error loading SSIDs</div>';
+            }
+        }
+
+        function renderSSIDList(data) {
+            const container = document.getElementById('ssidList');
+            const badge = document.getElementById('totalSSIDsBadge');
+
+            badge.textContent = `${data.active_ssids}/${data.total_ssids} active`;
+
+            if (!data.ssids || data.ssids.length === 0) {
+                container.innerHTML = '<div class="ssid-empty">No SSIDs found</div>';
+                return;
+            }
+
+            container.innerHTML = data.ssids.map(s => `
+                <div class="ssid-item ${s.enabled ? '' : 'disabled'}">
+                    <div class="ssid-item-header">
+                        <div class="ssid-item-name">
+                            <span class="ssid-name">${s.ssid || 'Unnamed'}</span>
+                            <span class="ssid-status ${s.enabled ? 'on' : 'off'}">${s.enabled ? 'ON' : 'OFF'}</span>
+                        </div>
+                        <div class="ssid-item-meta">
+                            <span class="ssid-band">${s.band}</span>
+                            <span class="ssid-channel">Ch ${s.channel || 'Auto'}</span>
+                            <span class="ssid-clients">${s.connected} client${s.connected !== 1 ? 's' : ''}</span>
+                        </div>
+                    </div>
+                    ${s.clients && s.clients.length > 0 ? `
+                        <div class="ssid-clients-list">
+                            ${s.clients.map(c => `
+                                <div class="client-row">
+                                    <span class="client-name">${c.hostname || 'Unknown'}</span>
+                                    <span class="client-mac">${c.mac}</span>
+                                    <span class="client-ip">${c.ip}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
         }
 
         async function fetchOLTData(sn) {

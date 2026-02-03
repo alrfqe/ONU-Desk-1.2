@@ -1091,6 +1091,152 @@ body {
     margin: 0 auto;
 }
 
+/* === SSID List Section === */
+.ssid-list-section {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--gray-200);
+}
+
+.ssid-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.section-subtitle {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--gray-700);
+}
+
+.ssid-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ssid-empty,
+.ssid-loading {
+    padding: 20px;
+    text-align: center;
+    color: var(--gray-400);
+    font-size: var(--text-sm);
+}
+
+.ssid-item {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    transition: border-color 0.15s;
+}
+
+.ssid-item:hover {
+    border-color: var(--gray-300);
+}
+
+.ssid-item.disabled {
+    opacity: 0.6;
+}
+
+.ssid-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ssid-item-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ssid-name {
+    font-weight: 500;
+    font-size: var(--text-base);
+    color: var(--gray-800);
+}
+
+.ssid-status {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+}
+
+.ssid-status.on {
+    background: var(--success-muted);
+    color: var(--success);
+}
+
+.ssid-status.off {
+    background: var(--gray-200);
+    color: var(--gray-500);
+}
+
+.ssid-item-meta {
+    display: flex;
+    gap: 12px;
+    font-size: var(--text-xs);
+    color: var(--gray-500);
+}
+
+.ssid-band,
+.ssid-channel,
+.ssid-clients {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.ssid-clients {
+    color: var(--accent);
+    font-weight: 500;
+}
+
+/* Connected Clients List */
+.ssid-clients-list {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--gray-200);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.client-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 100px;
+    gap: 8px;
+    font-size: var(--text-xs);
+    color: var(--gray-600);
+    padding: 4px 0;
+}
+
+.client-name {
+    font-weight: 500;
+    color: var(--gray-700);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.client-mac {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--gray-400);
+}
+
+.client-ip {
+    text-align: right;
+    font-family: var(--font-mono);
+}
+
 /* Responsive: Stack layout on mobile */
 @media (max-width: 900px) {
     .dashboard-layout {
@@ -1104,5 +1250,13 @@ body {
 
     .content-area {
         max-width: 100%;
+    }
+
+    .client-row {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .client-mac {
+        display: none;
     }
 }
