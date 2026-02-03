@@ -440,10 +440,11 @@
                                     <span class="search-count" id="searchCountLabel">0 searches</span>
                                 </div>
                                 <div class="section-body">
-                                    <!-- Summon Progress Bar -->
-                                    <div class="summon-progress hidden" id="summonProgress">
-                                        <div class="summon-progress-bar"></div>
-                                        <span class="summon-progress-text">Summoning modem...</span>
+                                    <!-- Activity Progress Bar -->
+                                    <div class="activity-progress hidden" id="activityProgress">
+                                        <div class="activity-progress-bar"></div>
+                                        <span class="activity-progress-text"
+                                            id="activityProgressText">Processing...</span>
                                     </div>
                                     <div class="activity-log" id="activityLogs">
                                         <div class="log-item">
@@ -1041,6 +1042,7 @@
 
         async function refreshDevice() {
             if (!currentDeviceId) return showToast('No device', 'error');
+            showActivityProgress('Refreshing modem...');
             addLog('Refreshing modem...', 'info');
             try {
                 const res = await fetch(`/api/refresh/${encodeURIComponent(currentDeviceId)}`, { method: 'POST' });
@@ -1056,6 +1058,8 @@
             } catch (e) {
                 addLog('Refresh error', 'error');
                 showToast(e.message, 'error');
+            } finally {
+                hideActivityProgress();
             }
         }
 
@@ -1063,6 +1067,7 @@
             if (!currentDeviceId) return showToast('No device', 'error');
             const sn = currentDevice?.serial_number || currentDeviceId;
             if (!confirm(`Restart modem ${sn}?`)) return;
+            showActivityProgress('Rebooting modem...');
             addLog('Rebooting modem...', 'warning');
             try {
                 const res = await fetch(`/api/reboot/${encodeURIComponent(currentDeviceId)}`, { method: 'POST' });
@@ -1077,6 +1082,8 @@
             } catch (e) {
                 addLog('Reboot error', 'error');
                 showToast(e.message, 'error');
+            } finally {
+                hideActivityProgress();
             }
         }
 
@@ -1097,6 +1104,18 @@
 
         function clearLogs() { const logs = document.getElementById('activityLogs'); if (logs) logs.innerHTML = ''; addLog('Cleared', 'info'); }
 
+        function showActivityProgress(msg = 'Processing...') {
+            const el = document.getElementById('activityProgress');
+            const textEl = document.getElementById('activityProgressText');
+            if (el) el.classList.remove('hidden');
+            if (textEl) textEl.textContent = msg;
+        }
+
+        function hideActivityProgress() {
+            const el = document.getElementById('activityProgress');
+            if (el) el.classList.add('hidden');
+        }
+
         let currentSSIDBand = '24ghz', currentPasswordBand = '24ghz', currentOptimizeBand = '24ghz';
 
         function showSSIDModal(band) { currentSSIDBand = band; document.getElementById('ssidModalBandLabel').textContent = band === '24ghz' ? '(2.4G)' : '(5G)'; document.getElementById('newSSID').value = ''; document.getElementById('ssidModal').classList.remove('hidden'); }
@@ -1106,6 +1125,7 @@
             if (!ssid) return showToast('Enter SSID', 'error');
             if (!currentDeviceId) return showToast('No device', 'error');
             closeSSIDModal();
+            showActivityProgress(`Changing SSID...`);
             addLog(`Changing SSID to ${ssid}...`, 'info');
             try {
                 const res = await fetch(`/api/ssid/${encodeURIComponent(currentDeviceId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ssid, band: currentSSIDBand }) });
@@ -1121,6 +1141,8 @@
             } catch (e) {
                 addLog('SSID error', 'error');
                 showToast(e.message, 'error');
+            } finally {
+                hideActivityProgress();
             }
         }
 
@@ -1131,6 +1153,7 @@
             if (!pw || pw.length < 8) return showToast('Min 8 chars', 'error');
             if (!currentDeviceId) return showToast('No device', 'error');
             closePasswordModal();
+            showActivityProgress('Changing password...');
             addLog('Changing password...', 'info');
             try {
                 const res = await fetch(`/api/password/${encodeURIComponent(currentDeviceId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw, band: currentPasswordBand }) });
@@ -1145,6 +1168,8 @@
             } catch (e) {
                 addLog('Password error', 'error');
                 showToast(e.message, 'error');
+            } finally {
+                hideActivityProgress();
             }
         }
 
@@ -1160,6 +1185,7 @@
             const ch = document.getElementById('channelSelect').value;
             if (!currentDeviceId) return showToast('No device', 'error');
             closeOptimizeModal();
+            showActivityProgress(`Optimizing channel ${ch}...`);
             addLog(`Optimizing channel to ${ch}...`, 'info');
             try {
                 const res = await fetch(`/api/optimize/${encodeURIComponent(currentDeviceId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ channel: parseInt(ch), band: currentOptimizeBand }) });
@@ -1175,6 +1201,8 @@
             } catch (e) {
                 addLog('Optimize error', 'error');
                 showToast(e.message, 'error');
+            } finally {
+                hideActivityProgress();
             }
         }
 

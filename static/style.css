@@ -1043,8 +1043,8 @@ body {
     font-size: var(--text-xs);
 }
 
-/* === Summon Progress Bar === */
-.summon-progress {
+/* === Activity Progress Bar === */
+.activity-progress {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -1052,25 +1052,50 @@ body {
     background: var(--accent-light);
     border-radius: var(--radius);
     margin-bottom: 12px;
+    overflow: hidden;
+    position: relative;
 }
 
-.summon-progress.hidden {
+.activity-progress.hidden {
     display: none;
 }
 
-.summon-progress-bar {
+.activity-progress-bar {
     width: 16px;
     height: 16px;
-    border: 2px solid var(--accent);
+    border: 2px solid var(--primary);
     border-top-color: transparent;
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
 }
 
-.summon-progress-text {
+.activity-progress-text {
     font-size: var(--text-sm);
     font-weight: 500;
-    color: var(--accent);
+    color: var(--primary);
+}
+
+/* Animated gradient bar at bottom */
+.activity-progress::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    width: 100%;
+    background: linear-gradient(90deg, transparent, var(--primary), transparent);
+    animation: progressSlide 1.5s ease-in-out infinite;
+}
+
+@keyframes progressSlide {
+    0% {
+        transform: translateX(-100%);
+    }
+
+    100% {
+        transform: translateX(100%);
+    }
 }
 
 /* Button Spinner */
