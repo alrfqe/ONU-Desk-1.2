@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WiFi Optimizer | Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Top Header Bar -->
+        <header class="top-header">
+            <div class="brand">
+                <div class="brand-logo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                        <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                        <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                        <circle cx="12" cy="20" r="1"></circle>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>ONU Desk</h1>
+                    <span>ONU Desk Tools</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="status-badge" id="connectionStatus">
+                    <span class="status-dot"></span>
+                    <span id="statusText">Connecting...</span>
+                </div>
+            </div>
+        </header>
+
+
+
+
+
+        <!-- Activity Bar (Dynamic Island) -->
+        <div id="dynamicIsland" class="activity-bar hidden">
+            <div class="activity-bar-header" id="islandHeader">
+                <div class="activity-bar-title">
+                    <div class="activity-spinner hidden"></div>
+                    <span id="islandStatusText">Idle</span>
+                </div>
+                <div class="activity-count hidden" id="islandCount">0</div>
+            </div>
+            <div class="activity-list hidden" id="islandLogs">
+                <!-- Log items will be injected here -->
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Search Section -->
+            <section class="search-section">
+                <div class="search-header">
+                    <h2 class="search-title">Cari Perangkat</h2>
+                    <span class="search-hint" id="searchHint">Ketik SN, CID, atau Nama</span>
+                </div>
+                <div class="search-bar">
+                    <div class="search-input-wrapper">
+                        <input type="text" id="searchInput" class="search-input"
+                            placeholder="Contoh: ZTEGD07926F9, 0409231522, atau Nama Pelanggan" autocomplete="off"
+                            autocorrect="off" autocapitalize="off" spellcheck="false">
+                        <div id="searchSuggestions" class="search-suggestions hidden">
+                            <!-- Suggestions will be injected here -->
+                        </div>
+                    </div>
+                    <button id="searchBtn" class="btn btn-primary">
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        Cari
+                    </button>
+                </div>
+            </section>
+
+
+            <!-- Empty State (before search) -->
+            <div id="emptyState">
+                <div class="card">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                                <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                                <circle cx="12" cy="20" r="1"></circle>
+                            </svg>
+                        </div>
+                        <h3>Mulai dengan Mencari Perangkat</h3>
+                        <p>Masukkan Serial Number atau PPPoE ID untuk melihat dan mengoptimasi konfigurasi WiFi</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Grid (shown after search) -->
+            <div id="dashboardContent" class="hidden">
+                <div class="dashboard-grid">
+                    <!-- Main Content Column -->
+                    <div class="dashboard-main">
+                        <!-- Device Info Header -->
+                        <div class="card device-header-card">
+                            <div class="device-header-content">
+                                <div class="device-icon-large">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                                        <line x1="6" y1="2" x2="6" y2="6"></line>
+                                        <line x1="12" y1="2" x2="12" y2="6"></line>
+                                        <line x1="18" y1="2" x2="18" y2="6"></line>
+                                    </svg>
+                                </div>
+                                <div class="device-info">
+                                    <div class="device-name" id="deviceModel">ZTE F670L</div>
+                                    <div class="device-serial" id="deviceId">SN: ZTEGC8483D31</div>
+                                </div>
+                                <div class="device-status online" id="deviceBadge">
+                                    <span class="status-dot"></span>
+                                    <span>Online</span>
+                                </div>
+                            </div>
+
+                            <!-- Quick Stats -->
+                            <div class="card-body">
+                                <div class="stats-grid">
+                                    <div class="stat-item">
+                                        <div class="stat-label">Internet Status</div>
+                                        <div class="stat-value success" id="pppoeStatus">Connected</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-label">Uptime</div>
+                                        <div class="stat-value" id="deviceUptime">5d 12h</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-label">Last Inform</div>
+                                        <div class="stat-value" id="lastSeen">2m ago</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-label">Optical Rx</div>
+                                        <div class="stat-value" id="optRx">-21.5 dBm</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-label">Temperature</div>
+                                        <div class="stat-value" id="optTemp">42°C</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- WiFi Configuration -->
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">
+                                    <div class="card-title-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                                            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                                            <circle cx="12" cy="20" r="1"></circle>
+                                        </svg>
+                                    </div>
+                                    Konfigurasi WiFi
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="wifi-grid">
+                                    <!-- 2.4GHz Band -->
+                                    <div class="wifi-band-card">
+                                        <div class="wifi-band-header">
+                                            <svg class="wifi-band-icon" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                                                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                                                <circle cx="12" cy="20" r="1"></circle>
+                                            </svg>
+                                            <span class="wifi-band-title">2.4 GHz</span>
+                                        </div>
+                                        <div class="wifi-info-list">
+                                            <div class="wifi-info-row">
+                                                <span class="info-label">SSID</span>
+                                                <span class="info-value">
+                                                    <span id="ssid24">-</span>
+                                                    <button class="btn btn-ghost btn-sm"
+                                                        onclick="showSSIDModal('24ghz')">Ubah</button>
+                                                </span>
+                                            </div>
+                                            <div class="wifi-info-row">
+                                                <span class="info-label">Password</span>
+                                                <span class="info-value">
+                                                    <span style="opacity: 0.5;">••••••••</span>
+                                                    <button class="btn btn-ghost btn-sm"
+                                                        onclick="showPasswordModal('24ghz')">Ubah</button>
+                                                </span>
+                                            </div>
+                                            <div class="wifi-info-row">
+                                                <span class="info-label">Channel</span>
+                                                <span class="info-value">
+                                                    <span class="badge badge-channel" id="channel24">-</span>
+                                                    <button class="btn btn-ghost btn-sm"
+                                                        onclick="showOptimizeModal('24ghz')">Optimize</button>
+                                                </span>
+                                            </div>
+                                            <div class="wifi-info-row">
+                                                <span class="info-label">Clients</span>
+                                                <span class="info-value">
+                                                    <span class="badge badge-count" id="connected24">0</span>
+                                                    <button class="btn btn-ghost btn-sm"
+                                                        onclick="showDevices('24ghz')">Lihat</button>
+                                                </span>
+                                            </div>
+                                            <div class="wifi-info-row">
+                                                <span class="info-label">Status</span>
+                                                <span class="info-value" id="status24">-</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 5GHz Band -->
+                                    <div class="wifi-band-card">
+                                        <div class="wifi-band-header">
+                                            <svg class="wifi-band-icon" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                                                <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                                                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                                                <circle cx="12" cy="20" r="1"></circle>
+                                            </svg>
+                                            <span class="wifi-band-title">5 GHz</span>
+                                        </div>
+                                        <div class="wifi-info-list">
+                                            <div class="wifi-info-row">
+                                                <span class="info-label">SSID</span>
+                                                <span class="info-value">
+                                                    <span id="ssid5">-</span>
+                                                    <button class="btn btn-ghost btn-sm"
+                                                        onclick="showSSIDModal('5ghz')">Ubah</button>
+                                                </span>
+                                            </div>
+                                            <div class="wifi-info-row">
+                                                <span class="info-label">Password</span>
+                                                <span class="info-value">
+                                                    <span style="opacity: 0.5;">••••••••</span>
+                                                    <button class="btn btn-ghost btn-sm"
+                                                        onclick="showPasswordModal('5ghz')">Ubah</button>
+                                                </span>
+                                            </div>
+                                            <div class="wifi-info-row">
+                                                <span class="info-label">Channel</span>
+                                                <span class="info-value">
+                                                    <span class="badge badge-channel" id="channel5">-</span>
+                                                    <button class="btn btn-ghost btn-sm"
+                                                        onclick="showOptimizeModal('5ghz')">Optimize</button>
+                                                </span>
+                                            </div>
+                                            <div class="wifi-info-row">
+                                                <span class="info-label">Clients</span>
+                                                <span class="info-value">
+                                                    <span class="badge badge-count" id="connected5">0</span>
+                                                    <button class="btn btn-ghost btn-sm"
+                                                        onclick="showDevices('5ghz')">Lihat</button>
+                                                </span>
+                                            </div>
+                                            <div class="wifi-info-row">
+                                                <span class="info-label">Status</span>
+                                                <span class="info-value" id="status5">-</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Small Refresh Button -->
+                            <div class="card-footer" style="display: flex; gap: 8px;">
+                                <button id="refreshBtn" class="btn btn-ghost btn-sm">
+                                    <svg class="icon" viewBox="0 0 24 24">
+                                        <polyline points="23 4 23 10 17 10"></polyline>
+                                        <polyline points="1 20 1 14 7 14"></polyline>
+                                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15">
+                                        </path>
+                                    </svg>
+                                    Refresh Data
+                                </button>
+                                <button id="rebootBtn" class="btn btn-ghost btn-sm" style="color: var(--error);"
+                                    onclick="rebootDevice()">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                    </svg>
+                                    Restart Modem
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sidebar Column -->
+                    <div class="dashboard-sidebar">
+                        <!-- Modem Info -->
+                        <div class="sidebar-card">
+                            <div class="sidebar-header">
+                                <span class="sidebar-title">📡 Modem Info</span>
+                            </div>
+                            <div class="sidebar-body">
+                                <div class="modem-stats-grid">
+                                    <div class="modem-stat">
+                                        <div class="modem-stat-label">Rx Power</div>
+                                        <div class="modem-stat-value" id="modemRxPower">-<span class="unit"> dBm</span>
+                                        </div>
+                                    </div>
+                                    <div class="modem-stat">
+                                        <div class="modem-stat-label">Temperature</div>
+                                        <div class="modem-stat-value" id="modemTemp">-<span class="unit">°C</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Network Info -->
+                        <div class="sidebar-card">
+                            <div class="sidebar-header">
+                                <span class="sidebar-title">🌐 Network</span>
+                            </div>
+                            <div class="sidebar-body">
+                                <div class="olt-info-list">
+                                    <div class="olt-info-row">
+                                        <span class="olt-label">IP PPPoE</span>
+                                        <span class="olt-value" id="pppoeIP">-</span>
+                                    </div>
+                                    <div class="olt-info-row">
+                                        <span class="olt-label">Management IP</span>
+                                        <span class="olt-value">
+                                            <span id="managementIP">-</span>
+                                            <button class="btn btn-ghost btn-sm" id="openManagementBtn"
+                                                onclick="openManagement()" style="display: none;">Open</button>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- OLT Info -->
+                        <div class="sidebar-card" id="oltSection" style="display: none;">
+                            <div class="sidebar-header">
+                                <span class="sidebar-title">🔌 OLT Info</span>
+                            </div>
+                            <div class="sidebar-body">
+                                <div class="olt-info-list">
+                                    <div class="olt-info-row">
+                                        <span class="olt-label">Customer</span>
+                                        <span class="olt-value" id="oltCustomerName">-</span>
+                                    </div>
+                                    <div class="olt-info-row">
+                                        <span class="olt-label">ODP</span>
+                                        <span class="olt-value" id="oltODP">-</span>
+                                    </div>
+                                    <div class="olt-info-row">
+                                        <span class="olt-label">OLT / Port</span>
+                                        <span class="olt-value" id="oltSource">-</span>
+                                    </div>
+                                    <div class="olt-info-row">
+                                        <span class="olt-label">Phase State</span>
+                                        <span class="olt-value" id="oltPhaseState">-</span>
+                                    </div>
+                                    <div class="olt-info-row">
+                                        <span class="olt-label">Last Status</span>
+                                        <span class="olt-value" id="oltLastStatus">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Activity Log -->
+                        <div class="sidebar-card">
+                            <div class="sidebar-header">
+                                <span class="sidebar-title">📋 Activity Log</span>
+                                <button id="clearLogsBtn" class="btn btn-ghost btn-sm">Clear</button>
+                            </div>
+                            <div class="sidebar-body">
+                                <div class="log-container" id="logsContainer">
+                                    <!-- Logs will be added here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="devicesModal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Connected Devices</h3>
+                <button class="close-btn" id="closeDevicesModal">&times;</button>
+            </div>
+            <div class="modal-body" id="devicesList" style="max-height: 400px; overflow-y: auto;"></div>
+        </div>
+    </div>
+
+    <div id="ssidModal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Change SSID</h3>
+                <button class="close-btn" id="closeSSIDModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="margin-bottom: 16px; color: var(--text-secondary);" id="ssidModalBandLabel">2.4 GHz Band</p>
+                <input type="text" id="newSSIDInput" class="search-input" placeholder="Enter new SSID"
+                    style="width: 100%; margin-bottom: 16px;">
+                <button id="submitSSIDBtn" class="btn btn-primary" style="width: 100%;">Update SSID</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="passwordModal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Change Password</h3>
+                <button class="close-btn" id="closePasswordModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="margin-bottom: 16px; color: var(--text-secondary);" id="passwordModalBandLabel">2.4 GHz Band
+                </p>
+                <input type="text" id="newPasswordInput" class="search-input"
+                    placeholder="Enter new password (min 8 chars)" style="width: 100%; margin-bottom: 16px;">
+                <button id="submitPasswordBtn" class="btn btn-primary" style="width: 100%;">Update Password</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Optimize Modal -->
+    <div id="optimizeModal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Optimize Channel</h3>
+                <button class="close-btn" id="closeOptimizeModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="margin-bottom: 16px; color: var(--text-secondary);" id="optimizeModalBandLabel">2.4 GHz Band
+                </p>
+                <div style="margin-bottom: 16px;">
+                    <label class="channel-select-label">Pilih Channel</label>
+                    <select id="optimizeChannelSelect" class="channel-select" style="width: 100%;">
+                        <option value="">Auto (Best Available)</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <button id="quickOptimizeBtn" class="btn btn-secondary" style="flex: 1;">Quick</button>
+                    <button id="fullOptimizeBtn" class="btn btn-primary" style="flex: 1;">Full Optimize</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="loadingOverlay" class="modal-backdrop hidden">
+        <div class="modal-content loading-mode">
+            <div class="loading-ring"></div>
+            <div id="loadingTimer" class="loading-timer">00s</div>
+            <div id="loadingText" class="loading-status">Processing...</div>
+            <div id="loadingSubtext" class="loading-subtext">Please wait, do not close this window</div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden">
+        <span id="toastMessage">Notification</span>
+    </div>
+
+    <script>
+        // ================== GLOBAL ERROR HANDLER ==================
+        window.onerror = function (msg, url, line) {
+            console.error('Global Error:', msg, line);
+            const statusText = document.getElementById('statusText');
+            if (statusText) statusText.textContent = 'JS Error';
+            // Try to show toast if possible, or alert if very early
+            // alert('Error: ' + msg); // Uncomment for extreme debugging
+        };
+
+        // ================== STATE ==================
+        let currentDevice = null;
+        let currentDeviceId = null;
+        let progressTimer = null;
+        let progressSeconds = 0;
+        let searchType = 'auto'; // Auto-detect based on input pattern
+
+        // ================== LOADING HELPERS ==================
+        function showLoading(text, subtext = 'Please wait, do not close this window') {
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+            document.getElementById('loadingText').textContent = text;
+            document.getElementById('loadingSubtext').textContent = subtext;
+            document.getElementById('loadingTimer').textContent = '00s';
+
+            // Convert subtext to possible timing logic if needed, but simple counter is enough
+            progressSeconds = 0;
+            if (progressTimer) clearInterval(progressTimer);
+            progressTimer = setInterval(() => {
+                progressSeconds++;
+                document.getElementById('loadingTimer').textContent =
+                    progressSeconds < 10 ? `0${progressSeconds}s` : `${progressSeconds}s`;
+            }, 1000);
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+            if (progressTimer) clearInterval(progressTimer);
+        }
+
+        // ================== TOAST NOTIFICATIONS ==================
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+
+            if (!toast || !toastMsg) {
+                console.log(`Toast [${type}]: ${message}`);
+                return;
+            }
+
+            toastMsg.textContent = message;
+
+            // Remove previous type classes
+            toast.classList.remove('success', 'error', 'warning', 'info');
+            toast.classList.add(type);
+
+            // Show toast
+            toast.classList.remove('hidden');
+
+            // Auto-hide after 3 seconds
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // ================== CONNECTION TEST ==================
+        async function testConnection() {
+            try {
+                const res = await fetch('/api/test-connection');
+                const data = await res.json();
+                const text = document.getElementById('statusText');
+                const dot = document.querySelector('#connectionStatus .status-dot');
+                const badge = document.getElementById('connectionStatus');
+
+                if (data.success) {
+                    text.textContent = 'System Online';
+                    dot.classList.remove('offline');
+                    badge.style.background = 'var(--success-light)';
+                    badge.style.color = 'var(--success)';
+                } else {
+                    text.textContent = 'Disconnected';
+                    dot.classList.add('offline');
+                    badge.style.background = 'var(--error-light)';
+                    badge.style.color = 'var(--error)';
+                }
+            } catch (e) {
+                document.getElementById('statusText').textContent = 'Error';
+                document.querySelector('#connectionStatus .status-dot').classList.add('offline');
+            }
+        }
+
+        // ================== SMART SEARCH ==================
+        let suggestionTimeout = null;
+
+        /**
+         * Auto-detect search type based on input pattern
+         * @param {string} query - User input
+         * @returns {string} - 'sn', 'cid', or 'name'
+         */
+        function detectSearchType(query) {
+            if (!query) return 'name';
+
+            // SN pattern: ZTEG/CDAT/HWT/ALCL + alphanumeric (e.g., ZTEGD07926F9, CDATG1234567)
+            if (/^(ZTEG|CDAT|HWT[A-Z]|ALCL|HWTC)[A-Z0-9]{4,}$/i.test(query)) {
+                return 'sn';
+            }
+
+            // CID pattern: 10-14 digits (e.g., 0409231522)
+            if (/^\d{10,14}$/.test(query)) {
+                return 'cid';
+            }
+
+            // Name pattern: anything else
+            return 'name';
+        }
+
+        /**
+         * Update search hint based on detected type
+         */
+        function updateSearchHint(query) {
+            const hint = document.getElementById('searchHint');
+            if (!hint) return;
+
+            const type = detectSearchType(query);
+            if (!query) {
+                hint.textContent = 'Ketik SN, CID, atau Nama';
+                hint.style.color = '';
+            } else if (type === 'sn') {
+                hint.textContent = '🔍 Serial Number detected';
+                hint.style.color = 'var(--accent-primary)';
+            } else if (type === 'cid') {
+                hint.textContent = '🔍 CID/PPPoE detected';
+                hint.style.color = 'var(--success)';
+            } else {
+                hint.textContent = '🔍 Searching by Name...';
+                hint.style.color = 'var(--warning)';
+            }
+        }
+
+        /**
+         * Check if device is stale/offline from ACS
+         * Returns true if last_inform is older than threshold (default 5 minutes)
+         */
+        function isACSStale(lastInform, thresholdMinutes = 5) {
+            if (!lastInform) return true;
+
+            const lastInformDate = new Date(lastInform);
+            const now = new Date();
+            const diffMinutes = (now - lastInformDate) / (1000 * 60);
+
+            return diffMinutes > thresholdMinutes;
+        }
+
+        /**
+         * Format time difference for display
+         */
+        function getStaleMessage(lastInform) {
+            if (!lastInform) return 'Tidak ada data';
+
+            const lastInformDate = new Date(lastInform);
+            const now = new Date();
+            const diffMinutes = Math.floor((now - lastInformDate) / (1000 * 60));
+
+            if (diffMinutes < 60) return `${diffMinutes} menit yang lalu`;
+            if (diffMinutes < 1440) return `${Math.floor(diffMinutes / 60)} jam yang lalu`;
+            return `${Math.floor(diffMinutes / 1440)} hari yang lalu`;
+        }
+
+        /**
+         * Fetch and show suggestions for name search
+         */
+        async function fetchSuggestions(query) {
+            if (!query || query.length < 3) {
+                hideSuggestions();
+                return;
+            }
+
+            const type = detectSearchType(query);
+            if (type !== 'name') {
+                hideSuggestions();
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/search/suggestions?q=${encodeURIComponent(query)}`);
+                const data = await res.json();
+
+                if (data.success && data.suggestions && data.suggestions.length > 0) {
+                    showSuggestions(data.suggestions);
+                } else {
+                    hideSuggestions();
+                }
+            } catch (e) {
+                console.error('Suggestion fetch error:', e);
+                hideSuggestions();
+            }
+        }
+
+        /**
+         * Show suggestions dropdown
+         */
+        function showSuggestions(suggestions) {
+            const container = document.getElementById('searchSuggestions');
+            if (!container) return;
+
+            container.innerHTML = suggestions.map(s => `
+                <div class="suggestion-item" data-sn="${s.serial_number}">
+                    <div class="suggestion-name">${s.customer_name || s.name || 'Unknown'}</div>
+                    <div class="suggestion-details">
+                        <span class="suggestion-sn">${s.serial_number}</span>
+                        <span class="suggestion-olt">${s.olt_name || ''}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            // Add click handlers
+            container.querySelectorAll('.suggestion-item').forEach(item => {
+                item.onclick = () => {
+                    const sn = item.dataset.sn;
+                    document.getElementById('searchInput').value = sn;
+                    hideSuggestions();
+                    searchDevice();
+                };
+            });
+
+            container.classList.remove('hidden');
+        }
+
+        /**
+         * Hide suggestions dropdown
+         */
+        function hideSuggestions() {
+            const container = document.getElementById('searchSuggestions');
+            if (container) {
+                container.classList.add('hidden');
+                container.innerHTML = '';
+            }
+        }
+
+        // ================== SEARCH ==================
+        async function searchDevice() {
+            const query = document.getElementById('searchInput').value.trim();
+            if (!query) return showToast('Please enter a search query', 'error');
+
+            hideSuggestions();
+            showLoading('Searching...');
+
+            // Auto-detect search type
+            const detectedType = detectSearchType(query);
+            const apiType = detectedType === 'cid' ? 'pppoe' : detectedType;
+
+            try {
+                const res = await fetch(`/api/search?q=${encodeURIComponent(query)}&type=${apiType}`);
+                const data = await res.json();
+
+                if (data.success && data.devices?.length > 0) {
+                    currentDeviceId = data.devices[0]._id;
+                    await getDeviceConfig(currentDeviceId);
+                    showToast('Device found!', 'success');
+                } else if (data.olt_only && data.olt_data) {
+                    currentDeviceId = null;
+                    currentDevice = null;
+                    displayOLTOnlyDevice(data.olt_data);
+                    showToast('Device found in OLT (not in ACS)', 'success');
+                } else if (data.multiple_results && data.results?.length > 0) {
+                    // Multiple name matches - show selection popup
+                    showMultipleResults(data.results);
+                } else {
+                    showToast('Device not found', 'error');
+                }
+            } catch (e) {
+                showToast(e.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        /**
+         * Show popup when multiple results found (name search)
+         */
+        function showMultipleResults(results) {
+            hideLoading();
+            // Reuse suggestions container for now
+            showSuggestions(results);
+            showToast(`Found ${results.length} matching devices`, 'info');
+        }
+
+        // ================== GET DEVICE CONFIG ==================
+        async function getDeviceConfig(id) {
+            showLoading('Loading...', 'Getting device data');
+            try {
+                // Step 1: Get cached data immediately (fast)
+                const res = await fetch(`/api/device/${encodeURIComponent(id)}`);
+                const data = await res.json();
+
+                if (data.success && data.wifi_config) {
+                    currentDevice = data.wifi_config;
+                    displayDevice(currentDevice);
+
+                    document.getElementById('emptyState').classList.add('hidden');
+                    document.getElementById('dashboardContent').classList.remove('hidden');
+
+                    if (currentDevice.olt_data) {
+                        displayOLTData(currentDevice.olt_data);
+                    } else if (currentDevice.serial_number) {
+                        fetchOLTData(currentDevice.serial_number);
+                    }
+
+                    hideLoading();
+
+                    // Step 2: Background refresh via Dynamic Island
+                    backgroundRefreshDevice(id);
+                } else {
+                    hideLoading();
+                    showToast(data.message || 'Failed to get device', 'error');
+                }
+            } catch (e) {
+                hideLoading();
+                showToast(e.message, 'error');
+            }
+        }
+
+        // ================== REBOOT DEVICE ==================
+        async function rebootDevice() {
+            if (!currentDeviceId) {
+                showToast('No device selected', 'error');
+                return;
+            }
+
+            const sn = currentDevice?.serial_number || currentDeviceId;
+            if (!confirm(`⚠️ Restart modem ${sn}?\n\nModem akan offline selama ~30 detik.`)) {
+                return;
+            }
+
+            showLoading('Sending Reboot...', 'Please wait');
+            addLog(`Sending reboot command to ${sn}...`, 'info');
+
+            try {
+                const res = await fetch(`/api/reboot/${encodeURIComponent(currentDeviceId)}`, {
+                    method: 'POST'
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showToast('✅ Reboot command sent! Modem will restart.', 'success');
+                    addLog('Reboot command sent successfully', 'success');
+                } else {
+                    showToast(`❌ Reboot failed: ${data.message}`, 'error');
+                    addLog(`Reboot failed: ${data.message}`, 'error');
+                }
+            } catch (e) {
+                showToast(`Error: ${e.message}`, 'error');
+                addLog(`Reboot error: ${e.message}`, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // ================== BACKGROUND REFRESH ==================
+        async function backgroundRefreshDevice(id) {
+            // Add task to Dynamic Island
+            const taskId = islandManager.addTask('Summoning Modem', currentDevice?.serial_number || id);
+
+            try {
+                // Trigger connection request (non-blocking summon)
+                const refreshRes = await fetch(`/api/refresh/${encodeURIComponent(id)}`, { method: 'POST' });
+                const refreshData = await refreshRes.json();
+
+                if (refreshData.success) {
+                    // Wait a bit for modem to inform with fresh data
+                    await new Promise(resolve => setTimeout(resolve, 3000));
+
+                    // Get fresh data
+                    const freshRes = await fetch(`/api/device/${encodeURIComponent(id)}`);
+                    const freshData = await freshRes.json();
+
+                    if (freshData.success && freshData.wifi_config) {
+                        const newConfig = freshData.wifi_config;
+
+                        // Check if data is still stale after refresh
+                        if (isACSStale(newConfig.last_inform, 5)) {
+                            // Summon was sent but modem didn't respond
+                            islandManager.completeTask(taskId, false, 'Modem tidak merespon');
+                            showToast('⚠️ Modem tidak bisa di-summon - kemungkinan offline atau tidak terhubung ke ACS', 'warning');
+                            addLog('Summon failed: Modem tidak merespon connection request', 'warning');
+                        } else {
+                            // Fresh data received
+                            currentDevice = newConfig;
+                            displayDevice(currentDevice);
+                            islandManager.completeTask(taskId, true, 'Data Updated');
+                            addLog('Fresh data received from modem', 'success');
+                        }
+                    } else {
+                        islandManager.completeTask(taskId, false, 'No response');
+                        showToast('⚠️ Gagal mendapatkan data terbaru dari modem', 'warning');
+                    }
+                } else {
+                    islandManager.completeTask(taskId, false, 'Summon gagal');
+                    showToast('⚠️ Gagal mengirim summon ke modem', 'error');
+                    addLog('Connection request failed', 'error');
+                }
+            } catch (e) {
+                islandManager.completeTask(taskId, false, 'Error');
+                showToast('⚠️ Error saat mencoba summon modem', 'error');
+                console.error('Background refresh error:', e);
+            }
+        }
+
+        // ================== DISPLAY DEVICE ==================
+        function displayDevice(config) {
+            // Check if device is stale/offline from ACS
+            const acsStale = isACSStale(config.last_inform, 5);
+
+            // Header with ACS warning if stale
+            const deviceModelEl = document.getElementById('deviceModel');
+            if (acsStale) {
+                deviceModelEl.innerHTML = `${config.product_class || 'Unknown Device'} <span style="color: var(--error); font-size: 12px; font-weight: normal;">⚠️ Tidak Terhubung ACS</span>`;
+            } else {
+                deviceModelEl.textContent = config.product_class || 'Unknown Device';
+            }
+            document.getElementById('deviceId').textContent = `SN: ${config.serial_number}`;
+
+            // Status Badge - reflect ACS connection status
+            const badge = document.getElementById('deviceBadge');
+            if (acsStale) {
+                badge.className = 'device-status offline';
+                badge.innerHTML = '<span class="status-dot offline"></span><span>ACS Offline</span>';
+            } else if (config.is_online) {
+                badge.className = 'device-status online';
+                badge.innerHTML = '<span class="status-dot"></span><span>Online</span>';
+            } else {
+                badge.className = 'device-status offline';
+                badge.innerHTML = '<span class="status-dot offline"></span><span>Offline</span>';
+            }
+
+            // Quick Stats - Use actual PPPoE status, but override if ACS stale
+            const pppoe = config.pppoe || {};
+            let internetStatus = 'Offline';
+            let internetClass = 'error';
+
+            // If ACS is stale, we can't trust the PPPoE data - it's cached
+            if (acsStale) {
+                internetStatus = 'Tidak Terhubung';
+                internetClass = 'error';
+            } else if (pppoe.status === 'Connected' || (pppoe.uptime && parseInt(pppoe.uptime) > 0)) {
+                internetStatus = 'Connected';
+                internetClass = 'success';
+            } else if (pppoe.status && pppoe.status !== 'Unknown' && pppoe.status !== 'Disconnected') {
+                internetStatus = pppoe.status;
+                internetClass = 'warning';
+            } else if (config.is_online) {
+                internetStatus = pppoe.status || 'Online';
+                internetClass = 'success';
+            }
+
+            document.getElementById('pppoeStatus').textContent = internetStatus;
+            document.getElementById('pppoeStatus').className = 'stat-value ' + internetClass;
+
+            document.getElementById('deviceUptime').textContent = formatUptime(config.device_uptime);
+            document.getElementById('lastSeen').textContent = formatTimeAgo(config.last_inform);
+
+            // Optical
+            const opt = config.optical || {};
+            document.getElementById('optRx').textContent = opt.rx_power ? `${opt.rx_power} dBm` : '-';
+            document.getElementById('optTemp').textContent = opt.temp ? `${opt.temp}°C` : '-';
+            document.getElementById('modemRxPower').innerHTML = opt.rx_power
+                ? `${opt.rx_power}<span class="unit"> dBm</span>` : '-';
+            document.getElementById('modemTemp').innerHTML = opt.temp
+                ? `${opt.temp}<span class="unit">°C</span>` : '-';
+
+            // Network
+            const net = config.network || {};
+            document.getElementById('pppoeIP').textContent = net.pppoe_ip || '-';
+            document.getElementById('managementIP').textContent = net.management_ip || '-';
+
+            const openBtn = document.getElementById('openManagementBtn');
+            if (net.management_ip) {
+                openBtn.style.display = 'inline-flex';
+                openBtn.dataset.ip = net.management_ip;
+            } else {
+                openBtn.style.display = 'none';
+            }
+
+            // WiFi 2.4GHz
+            const w24 = config.wifi_24ghz || {};
+            document.getElementById('ssid24').textContent = w24.ssid || '-';
+            document.getElementById('channel24').textContent = w24.channel || '-';
+            document.getElementById('connected24').textContent = w24.connected_devices || '0';
+            document.getElementById('status24').textContent = w24.enabled ? 'Enabled' : 'Disabled';
+
+            // WiFi 5GHz
+            const w5 = config.wifi_5ghz || {};
+            document.getElementById('ssid5').textContent = w5.ssid || '-';
+            document.getElementById('channel5').textContent = w5.channel || '-';
+            document.getElementById('connected5').textContent = w5.connected_devices || '0';
+            document.getElementById('status5').textContent = w5.enabled ? 'Enabled' : 'Disabled';
+
+            // OLT Info Handling - Prevent "Double Loading" or Refresh Blink
+            document.getElementById('oltSection').style.display = 'block';
+
+            // Priority 1: Use OLT data attached to device config (from database)
+            if (config.olt_data) {
+                displayOLTData(config.olt_data);
+            }
+            // Priority 2: Keep existing OLT data if we are just refreshing modem stats
+            // Only show "Loading..." if we have NO data at all
+            else {
+                const currentName = document.getElementById('oltCustomerName').textContent;
+                if (!currentName || currentName === '-' || currentName === 'Loading...') {
+                    document.getElementById('oltCustomerName').textContent = 'Loading...';
+                    document.getElementById('oltODP').textContent = '-';
+                    document.getElementById('oltSource').textContent = '-';
+                    document.getElementById('oltPhaseState').textContent = '-';
+                    document.getElementById('oltLastStatus').textContent = '-';
+                }
+            }
+        }
+
+        // ================== DISPLAY OLT ONLY ==================
+        function displayOLTOnlyDevice(oltData) {
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('dashboardContent').classList.remove('hidden');
+
+            document.getElementById('deviceModel').textContent = '⚠️ OLT Only Device';
+            document.getElementById('deviceId').textContent = oltData.onu_name || 'Not in ACS';
+
+            const badge = document.getElementById('deviceBadge');
+            badge.className = 'device-status offline';
+            badge.innerHTML = '<span class="status-dot offline"></span><span>OLT Only</span>';
+
+            // Clear stats that we don't have
+            document.getElementById('pppoeStatus').textContent = '-';
+            document.getElementById('deviceUptime').textContent = '-';
+            document.getElementById('lastSeen').textContent = '-';
+            document.getElementById('optRx').textContent = '-';
+            document.getElementById('optTemp').textContent = '-';
+
+            // Show OLT info
+            document.getElementById('oltSection').style.display = 'block';
+
+            let customerName = oltData.customer_name || '-';
+            // Try to extract real customer name from various formats
+            // Format 1: "FIBERSTREAM.CID.CUSTOMER-NAME" -> extract CUSTOMER-NAME
+            // Format 2: "Zone_area_odb_ODP-XXX_..." -> extract area
+            if (customerName.includes('.')) {
+                const parts = customerName.split('.');
+                customerName = parts[parts.length - 1].replace(/-/g, ' ').trim();
+            } else if (customerName.includes('_odb_')) {
+                // Extract customer name before _odb_ or use description
+                customerName = customerName.split('_odb_')[0].replace(/_/g, ' ').trim();
+            }
+
+            // Extract clean ODP code (pattern: ODP-XXXX or ODP-XXX-XXXX)
+            let odpCode = oltData.odp || '-';
+            const odpMatch = odpCode.match(/ODP-[A-Z0-9-]+/i);
+            if (odpMatch) {
+                // Get just the ODP code until next underscore or end
+                odpCode = odpMatch[0].split('_')[0];
+            }
+
+            document.getElementById('oltCustomerName').textContent = customerName;
+            document.getElementById('oltODP').textContent = odpCode;
+            document.getElementById('oltSource').textContent = `${oltData.olt_name || ''} ${oltData.interface || ''}`.trim() || '-';
+
+            const ps = (oltData.phase_state || '').toLowerCase();
+            const psElem = document.getElementById('oltPhaseState');
+            if (ps.includes('los') || ps.includes('offline')) {
+                psElem.textContent = 'LOSS';
+                psElem.style.color = 'var(--error)';
+            } else if (ps.includes('dying')) {
+                psElem.textContent = 'POWER FAIL';
+                psElem.style.color = 'var(--error)';
+            } else if (ps.includes('working') || ps.includes('sync')) {
+                psElem.textContent = 'ONLINE';
+                psElem.style.color = 'var(--success)';
+            } else {
+                psElem.textContent = ps.toUpperCase() || '-';
+                psElem.style.color = '';
+            }
+
+            const lastStatus = oltData.last_status || '';
+            const match = lastStatus.match(/(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})/);
+            document.getElementById('oltLastStatus').textContent = match ? match[1] : (lastStatus || '-');
+
+            addLog(`OLT device found: ${oltData.olt_name}`, 'success');
+        }
+
+        // ================== FETCH OLT DATA (STREAMING) ==================
+        function fetchOLTData(serialNumber) {
+            const oltContainer = document.getElementById('oltSection');
+            oltContainer.style.display = 'block';
+
+            // Reset UI with Progress Bar
+            document.getElementById('oltCustomerName').innerHTML = `
+                <div class="progress-container">
+                    <div class="progress-bar" id="oltProgressBar" style="width: 0%"></div>
+                </div>
+                <div class="progress-text" id="oltProgressText">Searching 23 OLTs...</div>
+            `;
+            document.getElementById('oltODP').textContent = '-';
+            document.getElementById('oltSource').textContent = '-';
+            document.getElementById('oltPhaseState').textContent = '-';
+            document.getElementById('oltLastStatus').textContent = '-';
+
+            // Start EventStream
+            const evtSource = new EventSource(`/api/olt/status-stream/${encodeURIComponent(serialNumber)}`);
+
+            evtSource.onmessage = function (event) {
+                const msg = JSON.parse(event.data);
+
+                if (msg.type === 'progress') {
+                    const p = msg.data;
+                    const percent = Math.round((p.checked / p.total) * 100);
+                    const bar = document.getElementById('oltProgressBar');
+                    const text = document.getElementById('oltProgressText');
+
+                    if (bar) bar.style.width = `${percent}%`;
+                    if (text) text.textContent = `Scanning: ${p.current_olt} (${p.checked}/${p.total})`;
+
+                } else if (msg.type === 'result') {
+                    evtSource.close();
+                    const data = msg.data;
+                    displayOLTData(data);
+                }
+            };
+
+            evtSource.onerror = function () {
+                evtSource.close();
+                document.getElementById('oltCustomerName').textContent = 'Connection Timeout';
+            };
+        }
+
+        function displayOLTData(data) {
+            if (data.success) {
+                let customerName = data.customer_name || '-';
+                // Try to extract real customer name from various formats
+                if (customerName.includes('.')) {
+                    const parts = customerName.split('.');
+                    customerName = parts[parts.length - 1].replace(/-/g, ' ').trim();
+                } else if (customerName.includes('_odb_')) {
+                    customerName = customerName.split('_odb_')[0].replace(/_/g, ' ').trim();
+                }
+
+                // Extract clean ODP code
+                let odpCode = data.odp || '-';
+                const odpMatch = odpCode.match(/ODP-[A-Z0-9-]+/i);
+                if (odpMatch) {
+                    odpCode = odpMatch[0].split('_')[0];
+                }
+
+                document.getElementById('oltCustomerName').textContent = customerName;
+                document.getElementById('oltODP').textContent = odpCode;
+                document.getElementById('oltSource').textContent = `${data.olt_name || ''} ${data.interface || ''}`.trim() || '-';
+
+                const ps = (data.phase_state || '').toLowerCase();
+                const psElem = document.getElementById('oltPhaseState');
+                if (ps.includes('los') || ps.includes('offline')) {
+                    psElem.textContent = 'LOSS';
+                    psElem.style.color = 'var(--error)';
+                } else if (ps.includes('dying')) {
+                    psElem.textContent = 'POWER FAIL';
+                    psElem.style.color = 'var(--error)';
+                } else if (ps.includes('working') || ps.includes('sync')) {
+                    psElem.textContent = 'ONLINE';
+                    psElem.style.color = 'var(--success)';
+                } else {
+                    psElem.textContent = ps.toUpperCase() || '-';
+                    psElem.style.color = '';
+                }
+
+                const lastStatus = data.last_status || '';
+                const match = lastStatus.match(/(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})/);
+                document.getElementById('oltLastStatus').textContent = match ? match[1] : (lastStatus || '-');
+
+                addLog(`OLT data loaded: ${data.olt_name}`, 'success');
+            } else {
+                document.getElementById('oltCustomerName').innerHTML = '<span style="color: var(--text-muted)">Not found in any OLT</span>';
+                document.getElementById('oltODP').textContent = '-';
+            }
+        }
+
+        async function refreshDevice() {
+            if (!currentDeviceId) return;
+
+            // Non-blocking UI
+            const taskId = islandManager.addTask('Refresh Data', currentDeviceId);
+
+            try {
+                const res = await fetch(`/api/refresh/${encodeURIComponent(currentDeviceId)}`, { method: 'POST' });
+                const data = await res.json();
+
+                if (data.success) {
+                    islandManager.completeTask(taskId, true, 'Data Refreshed');
+
+                    // Background update of UI
+                    // Wait slightly to ensure valid data on backend, then refresh
+                    setTimeout(async () => {
+                        await getDeviceConfig(currentDeviceId);
+                    }, 1000);
+
+                    showToast('Data Refreshed', 'success');
+                } else {
+                    islandManager.completeTask(taskId, false, 'Failed');
+                    showToast('Refresh Failed: ' + (data.message || 'Unknown error'), 'error');
+                }
+            } catch (e) {
+                islandManager.completeTask(taskId, false, 'Error');
+                showToast('Refresh Error: ' + e.message, 'error');
+            }
+        }
+
+        // ================== HELPERS ==================
+        function formatUptime(s) {
+            if (!s) return '-';
+            const d = Math.floor(s / 86400);
+            const h = Math.floor((s % 86400) / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            return `${d}d ${h}h ${m}m`;
+        }
+
+        function formatTimeAgo(dateStr) {
+            if (!dateStr) return '-';
+            const m = Math.floor((new Date() - new Date(dateStr)) / 60000);
+            if (m < 1) return 'Just now';
+            if (m < 60) return `${m}m ago`;
+            return `${Math.floor(m / 60)}h ago`;
+        }
+
+        function openManagement() {
+            const ip = document.getElementById('openManagementBtn').dataset.ip;
+            if (ip) window.open(`http://${ip}`, '_blank');
+        }
+
+        // ================== DEVICES MODAL ==================
+        async function showDevices(band = null) {
+            if (!currentDeviceId) return;
+            document.getElementById('devicesModal').classList.remove('hidden');
+            const list = document.getElementById('devicesList');
+            const bandLabel = band === '24ghz' ? '2.4 GHz' : (band === '5ghz' ? '5 GHz' : 'All');
+            list.innerHTML = `<div style="text-align: center; padding: 20px; color: var(--text-muted);">Loading ${bandLabel} devices...</div>`;
+
+            try {
+                const res = await fetch(`/api/devices/${encodeURIComponent(currentDeviceId)}`);
+                const data = await res.json();
+                if (data.success && data.devices.length) {
+                    // Filter by band if specified
+                    let devices = data.devices;
+                    if (band === '24ghz') {
+                        devices = devices.filter(d => d.band === '2.4GHz' || !d.band);
+                    } else if (band === '5ghz') {
+                        devices = devices.filter(d => d.band === '5GHz');
+                    }
+
+                    if (devices.length === 0) {
+                        list.innerHTML = `<div style="text-align: center; padding: 20px; color: var(--text-muted);">No devices on ${bandLabel}</div>`;
+                        return;
+                    }
+
+                    list.innerHTML = devices.map(d => `
+                        <div class="device-card">
+                            <div class="device-card-info">
+                                <div class="device-card-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                                        <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div class="device-card-name">${d.hostname || d.mac}</div>
+                                    <div class="device-card-meta">${d.mac} • ${d.band || 'WiFi'}</div>
+                                </div>
+                            </div>
+                            <div style="font-family: monospace; font-size: 0.85rem; color: var(--text-secondary);">${d.ip || '-'}</div>
+                        </div>
+                    `).join('');
+                } else {
+                    list.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--text-muted);">No devices connected</div>';
+                }
+            } catch (e) {
+                list.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--error);">Error loading devices</div>';
+            }
+        }
+
+        // ================== OPTIMIZE MODAL ==================
+        let currentOptimizeBand = '24ghz';
+
+        function showOptimizeModal(band) {
+            currentOptimizeBand = band;
+            const modal = document.getElementById('optimizeModal');
+            const label = document.getElementById('optimizeModalBandLabel');
+            const select = document.getElementById('optimizeChannelSelect');
+
+            label.textContent = band === '24ghz' ? '2.4 GHz Band' : '5 GHz Band';
+
+            // Populate channel options based on band
+            if (band === '24ghz') {
+                select.innerHTML = `
+                    <option value="">Auto (Best Available)</option>
+                    <option value="1">Channel 1</option>
+                    <option value="6">Channel 6</option>
+                    <option value="11">Channel 11</option>
+                `;
+            } else {
+                select.innerHTML = `
+                    <option value="">Auto (Best Available)</option>
+                    <option value="36">Channel 36</option>
+                    <option value="40">Channel 40</option>
+                    <option value="44">Channel 44</option>
+                    <option value="48">Channel 48</option>
+                    <option value="149">Channel 149</option>
+                    <option value="153">Channel 153</option>
+                    <option value="157">Channel 157</option>
+                    <option value="161">Channel 161</option>
+                `;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        async function runOptimize(quickMode) {
+            if (!currentDeviceId) return;
+
+            const channelSelect = document.getElementById('optimizeChannelSelect');
+            const channel = channelSelect ? channelSelect.value : '';
+
+            const modal = document.getElementById('optimizeModal');
+            if (modal) modal.classList.add('hidden');
+
+            const payload = { quick_mode: quickMode };
+            if (currentOptimizeBand === '24ghz' && channel) {
+                payload.channel_24ghz = parseInt(channel);
+            } else if (currentOptimizeBand === '5ghz' && channel) {
+                payload.channel_5ghz = parseInt(channel);
+            }
+
+            // Non-blocking UI (Dynamic Island)
+            const actionName = quickMode ? 'Quick Optimize' : 'Full Optimize';
+            const taskId = islandManager.addTask(actionName, currentDeviceId);
+
+            showToast('Optimization started in background...', 'success');
+
+            try {
+                const res = await fetch(`/api/optimize/${encodeURIComponent(currentDeviceId)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    islandManager.completeTask(taskId, true, 'Optimization Success');
+                    await getDeviceConfig(currentDeviceId);
+                    showToast('Optimization Successful!', 'success');
+                    addLog('Optimization finished successfully', 'success');
+                } else {
+                    islandManager.completeTask(taskId, false, 'Optimization Failed');
+                    showToast('Optimization Failed: ' + (data.message || 'Unknown'), 'error');
+                }
+            } catch (e) {
+                islandManager.completeTask(taskId, false, 'Error');
+                showToast('Optimization Error: ' + e.message, 'error');
+            }
+        }
+
+        // ================== SSID MODAL ==================
+        let currentSSIDBand = '24ghz';
+
+        function showSSIDModal(band) {
+            currentSSIDBand = band;
+            document.getElementById('ssidModalBandLabel').textContent = band === '5ghz' ? '5 GHz Band' : '2.4 GHz Band';
+            document.getElementById('newSSIDInput').value = band === '5ghz'
+                ? document.getElementById('ssid5').textContent
+                : document.getElementById('ssid24').textContent;
+            document.getElementById('ssidModal').classList.remove('hidden');
+            document.getElementById('newSSIDInput').focus();
+        }
+
+        async function changeSSID() {
+            const newSSID = document.getElementById('newSSIDInput').value.trim();
+            if (!newSSID) return showToast('SSID cannot be empty', 'error');
+            if (newSSID.length > 32) return showToast('SSID max 32 characters', 'error');
+
+            document.getElementById('ssidModal').classList.add('hidden');
+
+            if (!currentDeviceId) return;
+            const sn = document.getElementById('deviceId').textContent.replace('SN: ', '');
+
+            showLoading('Updating SSID...', 'Please wait while the SSID is being updated.');
+
+            try {
+                const res = await fetch(`/api/ssid/${encodeURIComponent(currentDeviceId)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ssid: newSSID, band: currentSSIDBand })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showToast('SSID Updated Successfully', 'success');
+                    // Wait 3s then refresh
+                    setTimeout(async () => {
+                        await getDeviceConfig(currentDeviceId);
+                        hideLoading();
+                    }, 3000);
+                } else {
+                    hideLoading();
+                    showToast('Failed: ' + data.message, 'error');
+                }
+            } catch (e) {
+                hideLoading();
+                showToast('Error: ' + e.message, 'error');
+            }
+        }
+
+        // ================== PASSWORD MODAL ==================
+        let currentPasswordBand = '24ghz';
+
+        function showPasswordModal(band) {
+            currentPasswordBand = band;
+            document.getElementById('passwordModalBandLabel').textContent = band === '5ghz' ? '5 GHz Band' : '2.4 GHz Band';
+            document.getElementById('newPasswordInput').value = '';
+            document.getElementById('passwordModal').classList.remove('hidden');
+            document.getElementById('newPasswordInput').focus();
+        }
+
+        async function changePassword() {
+            const newPassword = document.getElementById('newPasswordInput').value;
+            if (newPassword.length < 8) return showToast('Password min 8 characters', 'error');
+
+            document.getElementById('passwordModal').classList.add('hidden');
+
+            if (!currentDeviceId) return;
+            showLoading('Updating Password...', 'Applying changes to radio provisioning...');
+
+            try {
+                const res = await fetch(`/api/password/${encodeURIComponent(currentDeviceId)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: newPassword, band: currentPasswordBand })
+                });
+                const data = await res.json();
+                hideLoading();
+
+                if (data.success) {
+                    showToast('Password Updated Successfully', 'success');
+                } else {
+                    showToast('Failed: ' + data.message, 'error');
+                }
+            } catch (e) {
+                hideLoading();
+                showToast('Error: ' + e.message, 'error');
+            }
+        }
+
+        // ================== EVENT LISTENERS ==================
+        document.getElementById('searchBtn').onclick = searchDevice;
+        document.getElementById('searchInput').onkeypress = (e) => { if (e.key === 'Enter') searchDevice(); };
+        document.getElementById('refreshBtn').onclick = refreshDevice;
+        document.getElementById('clearLogsBtn').onclick = () => document.getElementById('logsContainer').innerHTML = '';
+
+        // Smart Search Input Events
+        const searchInput = document.getElementById('searchInput');
+        searchInput.oninput = (e) => {
+            const query = e.target.value.trim();
+            updateSearchHint(query);
+
+            // Debounce suggestions fetch
+            if (suggestionTimeout) clearTimeout(suggestionTimeout);
+            suggestionTimeout = setTimeout(() => fetchSuggestions(query), 300);
+        };
+
+        // Hide suggestions when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.search-input-wrapper')) {
+                hideSuggestions();
+            }
+        });
+
+        // Optimize Modal
+        document.getElementById('closeOptimizeModal').onclick = () => document.getElementById('optimizeModal').classList.add('hidden');
+        document.getElementById('quickOptimizeBtn').onclick = () => runOptimize(true);
+        document.getElementById('fullOptimizeBtn').onclick = () => runOptimize(false);
+
+        document.getElementById('closeDevicesModal').onclick = () => document.getElementById('devicesModal').classList.add('hidden');
+        document.getElementById('closeSSIDModal').onclick = () => document.getElementById('ssidModal').classList.add('hidden');
+        document.getElementById('closePasswordModal').onclick = () => document.getElementById('passwordModal').classList.add('hidden');
+
+
+        document.getElementById('submitSSIDBtn').onclick = changeSSID;
+        document.getElementById('submitPasswordBtn').onclick = changePassword;
+
+        // ================== LOGGING HELPER ==================
+        function addLog(message, type = 'info') {
+            const container = document.getElementById('logsContainer');
+            if (!container) return;
+
+            const div = document.createElement('div');
+            // Basic inline styles to ensure it looks okay if css is missing
+            div.style.padding = '8px 12px';
+            div.style.borderBottom = '1px solid #eee';
+            div.style.fontSize = '12px';
+
+            const time = new Date().toLocaleTimeString();
+            let color = '#333';
+            if (type === 'error') color = 'var(--error, #ef4444)';
+            if (type === 'success') color = 'var(--success, #22c55e)';
+
+            div.innerHTML = `<span style="color: #999; margin-right: 8px;">${time}</span><span style="color: ${color}; font-weight: 500;">${message}</span>`;
+
+            container.insertBefore(div, container.firstChild);
+
+            // Limit logs
+            if (container.children.length > 50) {
+                container.removeChild(container.lastChild);
+            }
+        }
+
+        // ================== DYNAMIC ISLAND MANAGER ==================
+        class DynamicIslandManager {
+            constructor() {
+                this.el = document.getElementById('dynamicIsland');
+                this.header = document.getElementById('islandHeader');
+                this.statusText = document.getElementById('islandStatusText');
+                this.countEl = document.getElementById('islandCount');
+                this.logsEl = document.getElementById('islandLogs');
+                this.spinner = document.querySelector('.activity-spinner');
+
+                this.tasks = new Map();
+                this.isExpanded = false;
+
+                this.header.onclick = () => this.toggleExpand();
+            }
+
+            addTask(action, sn) {
+                const id = Date.now().toString();
+                const task = {
+                    id,
+                    action,
+                    sn,
+                    startTime: Date.now(),
+                    status: 'running',
+                    duration: 0
+                };
+
+                this.tasks.set(id, task);
+                this.updateUI();
+
+                // Start timer
+                task.timerId = setInterval(() => {
+                    task.duration = ((Date.now() - task.startTime) / 1000).toFixed(1);
+                    this.updateTaskElement(id);
+                }, 100);
+
+                return id;
+            }
+
+            completeTask(id, success, message) {
+                const task = this.tasks.get(id);
+                if (!task) return;
+
+                clearInterval(task.timerId);
+                task.status = success ? 'success' : 'error';
+                task.message = message;
+                task.duration = ((Date.now() - task.startTime) / 1000).toFixed(1);
+
+                this.updateUI();
+
+                // Auto collapse if no running tasks after 5s
+                setTimeout(() => {
+                    const running = Array.from(this.tasks.values()).filter(t => t.status === 'running');
+                    if (running.length === 0) {
+                        this.el.classList.add('hidden'); // Hide completely if all done? Or just collapse?
+                        // Actually, let's keep it visible for a bit or just update text
+                    }
+                }, 5000);
+            }
+
+            updateUI() {
+                const tasks = Array.from(this.tasks.values());
+                const running = tasks.filter(t => t.status === 'running');
+
+                if (tasks.length === 0) {
+                    this.el.classList.add('hidden');
+                    return;
+                }
+
+                this.el.classList.remove('hidden');
+
+                // Update Header
+                if (running.length > 0) {
+                    this.statusText.textContent = `${running.length} process(es) running...`;
+                    this.spinner.classList.remove('hidden');
+                    this.countEl.classList.remove('hidden');
+                    this.countEl.textContent = running.length;
+                    this.el.classList.remove('idle');
+                } else {
+                    this.statusText.textContent = 'All tasks completed';
+                    this.spinner.classList.add('hidden');
+                    this.countEl.classList.add('hidden');
+                    this.el.classList.add('idle');
+                }
+
+                // Update Logs
+                this.renderLogs();
+            }
+
+            renderLogs() {
+                this.logsEl.innerHTML = '';
+                // Show newest first
+                const tasks = Array.from(this.tasks.values()).sort((a, b) => b.startTime - a.startTime);
+
+                tasks.forEach(task => {
+                    const item = document.createElement('div');
+                    item.className = 'activity-item';
+
+                    let icon = '';
+                    if (task.status === 'running') icon = '<div class="activity-spinner" style="width:14px;height:14px;border-width:2px;border-color:rgba(255,255,255,0.5);border-top-color:white;"></div>';
+                    else if (task.status === 'success') icon = '<span class="activity-status-icon success">✓</span>';
+                    else if (task.status === 'error') icon = '<span class="activity-status-icon error">✕</span>';
+
+                    item.innerHTML = `
+                        ${icon}
+                        <div class="activity-info">
+                            <div class="activity-device">${task.action} - ${task.sn}</div>
+                            <div class="activity-detail">${task.status === 'running' ? 'Running...' : task.message || 'Done'}</div>
+                        </div>
+                        <div class="activity-timer">${task.duration}s</div>
+                    `;
+                    this.logsEl.appendChild(item);
+                });
+            }
+
+            updateTaskElement(id) {
+                // Optimization: could find specific element to update timer
+                // For now, re-render logs if open is fine for 5-10 tasks
+                if (this.isExpanded) this.renderLogs();
+            }
+
+            toggleExpand() {
+                this.isExpanded = !this.isExpanded;
+                if (this.isExpanded) {
+                    this.logsEl.classList.remove('hidden');
+                } else {
+                    this.logsEl.classList.add('hidden');
+                }
+            }
+        }
+
+        const islandManager = new DynamicIslandManager();
+
+        // ================== INIT ==================
+        testConnection();
+        addLog('System initialized', 'success');
+    </script>
+</body>
+
+</html>
