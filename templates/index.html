@@ -182,7 +182,11 @@
                                         </div>
                                         <div class="sidebar-kv">
                                             <span class="sidebar-kv-label">Status</span>
-                                            <span class="sidebar-kv-value" id="oltLastStatusOffline">—</span>
+                                            <span class="sidebar-kv-value" id="oltPhaseStateOffline">—</span>
+                                        </div>
+                                        <div class="sidebar-kv">
+                                            <span class="sidebar-kv-label">Last Log</span>
+                                            <span class="sidebar-kv-value" id="oltLastLogOffline">—</span>
                                         </div>
                                     </div>
                                 </div>
@@ -419,7 +423,11 @@
                                         </div>
                                         <div class="sidebar-kv">
                                             <span class="sidebar-kv-label">Status</span>
-                                            <span class="sidebar-kv-value" id="oltLastStatus">—</span>
+                                            <span class="sidebar-kv-value" id="oltPhaseStatus">—</span>
+                                        </div>
+                                        <div class="sidebar-kv">
+                                            <span class="sidebar-kv-label">Last Log</span>
+                                            <span class="sidebar-kv-value" id="oltLastLog">—</span>
                                         </div>
                                     </div>
                                 </div>
@@ -956,31 +964,65 @@
                 const elCustOffline = document.getElementById('oltCustomerOffline');
                 const elOdpOffline = document.getElementById('oltOdpOffline');
                 const elSrcOffline = document.getElementById('oltSourceOffline');
-                const elStatusOffline = document.getElementById('oltLastStatusOffline');
                 if (elCustOffline) elCustOffline.textContent = name;
                 if (elOdpOffline) elOdpOffline.textContent = d.odp || '—';
                 if (elSrcOffline) elSrcOffline.textContent = `${d.olt_name || ''} ${d.interface || ''}`.trim() || '—';
 
+                // Parse phase_state for Status label
                 const ps = (d.phase_state || '').toLowerCase();
-                const psEl = document.getElementById('oltPhaseState');
-                if (ps.includes('los')) { psEl.textContent = 'LOS'; psEl.className = 'badge error'; }
-                else if (ps.includes('power') || ps.includes('dying')) { psEl.textContent = 'FAIL'; psEl.className = 'badge error'; }
-                else if (ps.includes('logging')) { psEl.textContent = 'LOG'; psEl.className = 'badge warning'; }
-                else if (ps.includes('working') || ps.includes('sync') || ps.includes('online')) { psEl.textContent = 'OK'; psEl.className = 'badge success'; }
-                else { psEl.textContent = d.phase_state?.toUpperCase() || '—'; psEl.className = 'badge neutral'; }
+                let statusLabel = d.phase_state || '—';
+                if (ps.includes('los') || ps.includes('loss')) statusLabel = 'LOSS';
+                else if (ps.includes('dying') || ps.includes('gasp')) statusLabel = 'DYING GASP';
+                else if (ps.includes('power') || ps.includes('fail')) statusLabel = 'POWER FAIL';
+                else if (ps.includes('optical') && ps.includes('inter')) statusLabel = 'OPTICAL INTERFERENCE';
+                else if (ps.includes('working') || ps.includes('sync') || ps.includes('online')) statusLabel = 'ONLINE';
+                else if (ps.includes('logging')) statusLabel = 'LOGGING';
 
+                // Update Phase State badge (header)
+                const psEl = document.getElementById('oltPhaseState');
+                if (psEl) {
+                    if (ps.includes('los') || ps.includes('loss') || ps.includes('dying') || ps.includes('power') || ps.includes('fail') || ps.includes('optical')) {
+                        psEl.textContent = 'FAIL';
+                        psEl.className = 'badge error';
+                    } else if (ps.includes('logging')) {
+                        psEl.textContent = 'LOG';
+                        psEl.className = 'badge warning';
+                    } else if (ps.includes('working') || ps.includes('sync') || ps.includes('online')) {
+                        psEl.textContent = 'OK';
+                        psEl.className = 'badge success';
+                    } else {
+                        psEl.textContent = d.phase_state?.toUpperCase() || '—';
+                        psEl.className = 'badge neutral';
+                    }
+                }
+
+                // Update Status field with full label
+                const elPhaseStatus = document.getElementById('oltPhaseStatus');
+                const elPhaseStatusOffline = document.getElementById('oltPhaseStateOffline');
+                if (elPhaseStatus) elPhaseStatus.textContent = statusLabel;
+                if (elPhaseStatusOffline) elPhaseStatusOffline.textContent = statusLabel;
+
+                // Parse timestamp from last_status for Last Log
                 const m = (d.last_status || '').match(/(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})/);
-                const statusText = m ? m[1] : (d.last_status || '—');
-                document.getElementById('oltLastStatus').textContent = statusText;
-                if (elStatusOffline) elStatusOffline.textContent = statusText;
+                const lastLogText = m ? m[1] : (d.last_status || '—');
+
+                // Update Last Log field
+                const elLastLog = document.getElementById('oltLastLog');
+                const elLastLogOffline = document.getElementById('oltLastLogOffline');
+                if (elLastLog) elLastLog.textContent = lastLogText;
+                if (elLastLogOffline) elLastLogOffline.textContent = lastLogText;
 
                 addLog(`OLT: ${d.olt_name}`, 'success');
             } else {
                 document.getElementById('oltCustomerName').textContent = 'Not found';
                 document.getElementById('oltODP').textContent = '—';
                 document.getElementById('oltSource').textContent = '—';
-                document.getElementById('oltPhaseState').textContent = '—';
-                document.getElementById('oltLastStatus').textContent = '—';
+                const psEl = document.getElementById('oltPhaseState');
+                if (psEl) psEl.textContent = '—';
+                const elPhaseStatus = document.getElementById('oltPhaseStatus');
+                if (elPhaseStatus) elPhaseStatus.textContent = '—';
+                const elLastLog = document.getElementById('oltLastLog');
+                if (elLastLog) elLastLog.textContent = '—';
             }
         }
 
