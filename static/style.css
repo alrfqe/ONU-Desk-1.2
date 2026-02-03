@@ -456,7 +456,6 @@ body {
 }
 
 .kv-value.mono {
-    font-family: var(--font-mono);
     font-size: var(--text-sm);
 }
 
@@ -511,7 +510,6 @@ body {
 
 .device-serial {
     font-size: var(--text-xs);
-    font-family: var(--font-mono);
     color: var(--gray-500);
     margin-top: 1px;
 }
@@ -730,7 +728,6 @@ body {
 
 .log-time {
     color: var(--gray-400);
-    font-family: var(--font-mono);
     font-size: var(--text-xs);
     min-width: 40px;
 }
@@ -971,10 +968,6 @@ body {
 /* === Utility === */
 .hidden {
     display: none !important;
-}
-
-.font-mono {
-    font-family: var(--font-mono);
 }
 
 /* === Responsive === */
@@ -1227,14 +1220,12 @@ body {
 }
 
 .client-mac {
-    font-family: var(--font-mono);
     font-size: 10px;
     color: var(--gray-400);
 }
 
 .client-ip {
     text-align: right;
-    font-family: var(--font-mono);
 }
 
 /* Responsive: Stack layout on mobile */
